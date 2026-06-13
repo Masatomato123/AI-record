@@ -48,13 +48,11 @@
         <div class="field-row">
           <div class="field field--required">
             <label for="f-farmer">農家名</label>
-            <input type="text" id="f-farmer" list="farmer-list" required placeholder="例：吉田勝俊">
-            <datalist id="farmer-list"></datalist>
+            <input type="text" id="f-farmer" required placeholder="例：吉田勝俊">
           </div>
           <div class="field field--required">
             <label for="f-cow">名号</label>
-            <input type="text" id="f-cow" list="cow-list" required placeholder="例：ゆきしげ">
-            <datalist id="cow-list"></datalist>
+            <input type="text" id="f-cow" required placeholder="例：ゆきしげ">
           </div>
         </div>
 
@@ -68,6 +66,7 @@
           <select id="f-bull" required>
             <option value="">選択してください</option>
           </select>
+          <div class="field__hint">取扱中の種雄牛のみ表示されます。</div>
           <div class="field__hint" id="f-bull-hint"></div>
         </div>
 
@@ -153,6 +152,15 @@
       <div class="view__lead">
         <h2>種雄牛リスト</h2>
         <p>血統ごとに色分けして表示しています。タップで詳細表示。</p>
+      </div>
+
+      <div class="filterbar">
+        <select id="blf-handling">
+          <option value="">取扱：すべて</option>
+          <option value="〇">取扱中のみ</option>
+          <option value="×">取扱なしのみ</option>
+        </select>
+        <input type="text" id="blf-search" class="grow" placeholder="種雄牛名・読みで検索">
       </div>
 
       <button class="btn btn--ghost" id="btn-add-bull" style="margin-bottom:12px;">＋ 種雄牛を追加</button>

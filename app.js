@@ -111,9 +111,10 @@ function lineageOrder(presentLineages){
   return order;
 }
 
-function bullOptionsHTML(selected){
+function bullOptionsHTML(selected, onlyHandled){
+  const source = onlyHandled ? bulls.filter(b => b.handling === '〇' || b.name === selected) : bulls;
   const groups = {};
-  bulls.forEach(b => {
+  source.forEach(b => {
     const lg = b.lineage || 'その他';
     colorForLineage(lg);
     (groups[lg] = groups[lg] || []).push(b);
@@ -169,7 +170,7 @@ function setChoice(container, val){
 function populateBullSelect(){
   const sel = document.getElementById('f-bull');
   const current = sel.value;
-  sel.innerHTML = '<option value="">選択してください</option>' + bullOptionsHTML(current);
+  sel.innerHTML = '<option value="">選択してください</option>' + bullOptionsHTML(current, true);
   if(bulls.find(b => b.name === current)) sel.value = current;
   updateBullHint();
 }
@@ -181,13 +182,6 @@ function updateBullHint(){
   const b = bullByName(name);
   if(!b){ hint.innerHTML = ''; return; }
   hint.innerHTML = `<span class="lineage-chip"><span class="dot" style="background:${colorForLineage(b.lineage)}"></span>血統：${escapeHtml(b.lineage || '-')}</span>`;
-}
-
-function populateFarmerCowDatalists(){
-  const farmers = [...new Set(records.map(r => r.farmer).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ja'));
-  document.getElementById('farmer-list').innerHTML = farmers.map(f => `<option value="${escapeHtml(f)}">`).join('');
-  const cows = [...new Set(records.map(r => r.cowName).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ja'));
-  document.getElementById('cow-list').innerHTML = cows.map(c => `<option value="${escapeHtml(c)}">`).join('');
 }
 
 function populateLineageDatalist(){
@@ -315,7 +309,7 @@ function recordCardHTML(r){
         <div class="field"><label>農家名</label><input type="text" class="e-farmer" value="${escapeHtml(r.farmer)}"></div>
         <div class="field"><label>名号</label><input type="text" class="e-cow" value="${escapeHtml(r.cowName)}"></div>
       </div>
-      <div class="field"><label>種雄牛</label><select class="e-bull">${bullOptionsHTML(r.bull)}</select></div>
+      <div class="field"><label>種雄牛</label><select class="e-bull">${bullOptionsHTML(r.bull, false)}</select></div>
       <div class="field-row">
         <div class="field"><label>受胎判定</label><select class="e-result">
           <option value="鑑定待ち" ${r.result === '鑑定待ち' ? 'selected' : ''}>鑑定待ち</option>
@@ -538,8 +532,23 @@ function renderBullList(){
     container.innerHTML = `<div class="empty"><div class="empty__mark">未登録</div><p>種雄牛が登録されていません。「＋ 種雄牛を追加」から登録してください。</p></div>`;
     return;
   }
+
+  const search = document.getElementById('blf-search').value.trim().toLowerCase();
+  const handlingFilter = document.getElementById('blf-handling').value;
+
+  let filtered = bulls.slice();
+  if(handlingFilter) filtered = filtered.filter(b => (b.handling || '') === handlingFilter);
+  if(search){
+    filtered = filtered.filter(b => (b.name || '').toLowerCase().includes(search) || (b.reading || '').toLowerCase().includes(search));
+  }
+
+  if(!filtered.length){
+    container.innerHTML = `<div class="empty"><div class="empty__mark">該当なし</div><p>条件に一致する種雄牛がありません。</p></div>`;
+    return;
+  }
+
   const groups = {};
-  bulls.forEach(b => {
+  filtered.forEach(b => {
     const lg = b.lineage || 'その他';
     colorForLineage(lg);
     (groups[lg] = groups[lg] || []).push(b);
@@ -605,6 +614,9 @@ function deleteBull(id){
 
 function setupBullList(){
   bindChoiceGroup(document.querySelector('#bull-form .choice-group'), null);
+
+  document.getElementById('blf-search').addEventListener('input', renderBullList);
+  document.getElementById('blf-handling').addEventListener('change', renderBullList);
 
   document.getElementById('btn-add-bull').addEventListener('click', () => {
     const form = document.getElementById('bull-form');
@@ -954,7 +966,6 @@ function updateHeaderSub(){
 
 function renderAll(){
   populateBullSelect();
-  populateFarmerCowDatalists();
   populateLineageDatalist();
   updateEntryPreview();
   renderRecordList();
