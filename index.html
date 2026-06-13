@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E2420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI記録ノート">
+<title>人工授精記録ノート</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ヘッダー -->
+  <header class="app__header">
+    <div class="app__tag-mark">AI</div>
+    <div class="app__title">
+      <h1>人工授精記録ノート</h1>
+      <p id="header-sub">牧場の記録台帳</p>
+    </div>
+    <button class="app__settings" id="btn-settings" aria-label="設定">⚙</button>
+  </header>
+
+  <!-- メイン -->
+  <main class="app__main">
+
+    <!-- ============================================================ -->
+    <!-- 1. 記録入力 -->
+    <!-- ============================================================ -->
+    <section class="view is-active" id="view-entry">
+      <div class="view__lead">
+        <h2>記録入力</h2>
+        <p>授精を実施したら、その場でタグを発行する感覚で記録します。</p>
+      </div>
+
+      <form class="card" id="record-form">
+
+        <div class="field field--required">
+          <label for="f-date">実施年月日</label>
+          <input type="date" id="f-date" required>
+        </div>
+
+        <div class="field-row">
+          <div class="field field--required">
+            <label for="f-farmer">農家名</label>
+            <input type="text" id="f-farmer" list="farmer-list" required placeholder="例：吉田勝俊">
+            <datalist id="farmer-list"></datalist>
+          </div>
+          <div class="field field--required">
+            <label for="f-cow">名号</label>
+            <input type="text" id="f-cow" list="cow-list" required placeholder="例：ゆきしげ">
+            <datalist id="cow-list"></datalist>
+          </div>
+        </div>
+
+        <div class="field field--required">
+          <label for="f-eartag">耳標番号（耳4桁）</label>
+          <input type="text" id="f-eartag" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" required placeholder="例：0972">
+        </div>
+
+        <div class="field field--required">
+          <label for="f-bull">種雄牛</label>
+          <select id="f-bull" required>
+            <option value="">選択してください</option>
+          </select>
+          <div class="field__hint" id="f-bull-hint"></div>
+        </div>
+
+        <div class="field field--required">
+          <label>受胎判定</label>
+          <div class="choice-group" id="f-result-group">
+            <label class="choice" data-val="鑑定待ち"><input type="radio" name="result" value="鑑定待ち" checked><span>鑑定待ち</span></label>
+            <label class="choice" data-val="受胎"><input type="radio" name="result" value="受胎"><span>受胎</span></label>
+            <label class="choice" data-val="不受胎"><input type="radio" name="result" value="不受胎"><span>不受胎</span></label>
+          </div>
+          <div class="field__hint">記録時点で判定が出ていない場合は「鑑定待ち」を選び、判定欄から後で確定できます。</div>
+        </div>
+
+        <div class="field">
+          <label for="f-score">状態評価（5段階）</label>
+          <select id="f-score">
+            <option value="">未評価</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="f-note">備考</label>
+          <textarea id="f-note" placeholder="気づいたことがあればメモ"></textarea>
+        </div>
+
+        <div class="preview" id="entry-preview">
+          <dl>
+            <dt>通し番号</dt><dd id="pv-serial">-</dd>
+            <dt>年度 / 年度内番号</dt><dd id="pv-yearno">-</dd>
+            <dt>鑑定目安日（+42日）</dt><dd id="pv-check">-</dd>
+            <dt>分娩予定日（+285日）</dt><dd id="pv-due">-</dd>
+          </dl>
+        </div>
+
+        <button type="submit" class="btn btn--accent">この内容で記録する</button>
+      </form>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 2. 記録一覧 -->
+    <!-- ============================================================ -->
+    <section class="view" id="view-list">
+      <div class="view__lead">
+        <h2>記録一覧</h2>
+        <p>カードをタップすると詳細の確認・編集ができます。</p>
+      </div>
+
+      <div class="filterbar">
+        <select id="lf-year"><option value="">年度：すべて</option></select>
+        <select id="lf-result">
+          <option value="">判定：すべて</option>
+          <option value="受胎">受胎</option>
+          <option value="不受胎">不受胎</option>
+          <option value="鑑定待ち">鑑定待ち</option>
+        </select>
+        <input type="text" id="lf-search" class="grow" placeholder="農家名・名号・種雄牛で検索">
+      </div>
+
+      <div id="record-list"></div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 3. 鑑定待ち -->
+    <!-- ============================================================ -->
+    <section class="view" id="view-pending">
+      <div class="view__lead">
+        <h2>鑑定待ち</h2>
+        <p>鑑定目安日が近い順に表示します。結果が出たら判定を確定してください。</p>
+      </div>
+
+      <div id="pending-list"></div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 4. 種雄牛リスト -->
+    <!-- ============================================================ -->
+    <section class="view" id="view-bulls">
+      <div class="view__lead">
+        <h2>種雄牛リスト</h2>
+        <p>血統ごとに色分けして表示しています。タップで詳細表示。</p>
+      </div>
+
+      <button class="btn btn--ghost" id="btn-add-bull" style="margin-bottom:12px;">＋ 種雄牛を追加</button>
+
+      <form class="card" id="bull-form" style="display:none;">
+        <div class="field field--required">
+          <label for="bf-name">種雄牛名</label>
+          <input type="text" id="bf-name" required placeholder="例：若百合">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="bf-reading">読み</label>
+            <input type="text" id="bf-reading" placeholder="例：わかゆり">
+          </div>
+          <div class="field">
+            <label for="bf-owner">所有</label>
+            <input type="text" id="bf-owner" placeholder="例：県">
+          </div>
+        </div>
+        <div class="field-grid3">
+          <div class="field">
+            <label for="bf-sire1">1代祖</label>
+            <input type="text" id="bf-sire1">
+          </div>
+          <div class="field">
+            <label for="bf-sire2">2代祖</label>
+            <input type="text" id="bf-sire2">
+          </div>
+          <div class="field">
+            <label for="bf-sire3">3代祖</label>
+            <input type="text" id="bf-sire3">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field field--required">
+            <label for="bf-lineage">血統</label>
+            <input type="text" id="bf-lineage" list="lineage-list" required placeholder="例：気高">
+            <datalist id="lineage-list"></datalist>
+          </div>
+          <div class="field">
+            <label for="bf-price">単価</label>
+            <input type="text" id="bf-price" inputmode="numeric" placeholder="例：3300">
+          </div>
+        </div>
+        <div class="field">
+          <label>取り扱い</label>
+          <div class="choice-group">
+            <label class="choice" data-val="〇"><input type="radio" name="handling" value="〇" checked><span>〇 取扱中</span></label>
+            <label class="choice" data-val="×"><input type="radio" name="handling" value="×"><span>× 取扱なし</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="bf-comment">ひとこと</label>
+          <textarea id="bf-comment" placeholder="特徴・メモ"></textarea>
+        </div>
+        <div class="field">
+          <label for="bf-caution">注意点</label>
+          <textarea id="bf-caution" placeholder="注意点"></textarea>
+        </div>
+        <input type="hidden" id="bf-id">
+        <div class="btn-row">
+          <button type="button" class="btn btn--ghost" id="btn-cancel-bull">キャンセル</button>
+          <button type="submit" class="btn btn--accent">保存する</button>
+        </div>
+      </form>
+
+      <div id="bull-list"></div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 5. 集計 -->
+    <!-- ============================================================ -->
+    <section class="view" id="view-stats">
+      <div class="view__lead">
+        <h2>集計</h2>
+        <p>期間・年度・血統や種雄牛で絞り込んで受胎率を確認できます。</p>
+      </div>
+
+      <div class="filterbar">
+        <input type="date" id="sf-from" class="grow">
+        <input type="date" id="sf-to" class="grow">
+      </div>
+
+      <div class="checkbox-pills" id="sf-year-pills"></div>
+
+      <div class="filterbar">
+        <select id="sf-lineage" class="grow"><option value="">血統：すべて</option></select>
+        <select id="sf-bull" class="grow"><option value="">種雄牛：すべて</option></select>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box stat-box--hero">
+          <div class="stat-box__num" id="st-rate">-%</div>
+          <div class="stat-box__label">累計受胎率（判定済みのうち受胎の割合）</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box__num" id="st-total">0</div>
+          <div class="stat-box__label">総授精件数</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box__num" id="st-ok">0</div>
+          <div class="stat-box__label">受胎</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box__num" id="st-no">0</div>
+          <div class="stat-box__label">不受胎</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="stat-chart" height="160"></canvas>
+        <div class="chart-wrap__caption">判定が確定した記録の累計受胎率の推移</div>
+      </div>
+
+      <div class="card">
+        <div class="card__title" style="margin-bottom:8px;">種雄牛別の成績</div>
+        <table class="bd-table" id="bd-table-bull">
+          <thead><tr><th>種雄牛</th><th>件数</th><th>受胎</th><th>受胎率</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card__title" style="margin-bottom:8px;">血統別の成績</div>
+        <table class="bd-table" id="bd-table-lineage">
+          <thead><tr><th>血統</th><th>件数</th><th>受胎</th><th>受胎率</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ボトムナビ -->
+  <nav class="tabbar">
+    <button class="tab is-active" data-view="view-entry">
+      <span class="tab__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
+      入力
+    </button>
+    <button class="tab" data-view="view-list">
+      <span class="tab__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+      一覧
+    </button>
+    <button class="tab" data-view="view-pending">
+      <span class="tab__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+      鑑定待ち
+    </button>
+    <button class="tab" data-view="view-bulls">
+      <span class="tab__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9c0-2 1.5-4 3-4 1 0 1.5 1 1.5 1M19 9c0-2-1.5-4-3-4-1 0-1.5 1-1.5 1"/><ellipse cx="12" cy="13" rx="7" ry="6"/><circle cx="9.5" cy="12" r="0.8" fill="currentColor"/><circle cx="14.5" cy="12" r="0.8" fill="currentColor"/><path d="M10 15.5c.7.6 1.3.6 2 0"/></svg></span>
+      種雄牛
+    </button>
+    <button class="tab" data-view="view-stats">
+      <span class="tab__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
+      集計
+    </button>
+  </nav>
+
+  <!-- 設定モーダル -->
+  <div class="modal-overlay" id="settings-overlay">
+    <div class="modal">
+      <h3>設定・データ管理</h3>
+
+      <div class="modal__section">
+        <p>このアプリのデータは端末内（ブラウザ）にのみ保存されます。機種変更や他の端末と記録を共有する場合は、JSONファイルで書き出し・読み込みしてください。</p>
+        <div class="btn-row">
+          <button class="btn btn--ghost btn--sm" id="btn-export" style="width:100%;">データを書き出す（JSON）</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <label class="btn btn--ghost btn--sm" style="width:100%; cursor:pointer;">
+            データを読み込む（JSON）
+            <input type="file" id="btn-import" accept="application/json" style="display:none;">
+          </label>
+        </div>
+      </div>
+
+      <div class="modal__section">
+        <p>血統ごとの表示色</p>
+        <div id="lineage-color-list"></div>
+      </div>
+
+      <div class="modal__section">
+        <p>すべての記録・種雄牛リストを初期状態に戻します。元に戻せません。</p>
+        <button class="btn btn--danger btn--sm" id="btn-reset" style="width:100%;">データを初期化する</button>
+      </div>
+
+      <div class="modal__close" id="btn-close-settings">閉じる</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
