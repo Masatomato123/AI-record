@@ -167,6 +167,9 @@ function setChoice(container, val){
 /* ---------------------------------------------------------------------- */
 /* 1. 記録入力                                                             */
 /* ---------------------------------------------------------------------- */
+/* 種雄牛入力モード管理 */
+let bullInputMode = 'select'; // 'select' | 'free'
+
 function populateBullSelect(){
   const sel = document.getElementById('f-bull');
   const current = sel.value;
@@ -175,8 +178,22 @@ function populateBullSelect(){
   updateBullHint();
 }
 
+function getBullValue(){
+  if(bullInputMode === 'free'){
+    return document.getElementById('f-bull-free').value.trim();
+  }
+  return document.getElementById('f-bull').value;
+}
+
+function clearBullInput(){
+  document.getElementById('f-bull').value = '';
+  document.getElementById('f-bull-free').value = '';
+}
+
 function updateBullHint(){
-  const name = document.getElementById('f-bull').value;
+  const name = bullInputMode === 'select'
+    ? document.getElementById('f-bull').value
+    : document.getElementById('f-bull-free').value.trim();
   const hint = document.getElementById('f-bull-hint');
   if(!name){ hint.innerHTML = ''; return; }
   const b = bullByName(name);
@@ -217,8 +234,31 @@ function setupEntryForm(){
 
   document.getElementById('f-date').addEventListener('change', updateEntryPreview);
   document.getElementById('f-bull').addEventListener('change', updateBullHint);
+  document.getElementById('f-bull-free').addEventListener('input', updateBullHint);
   document.getElementById('f-eartag').addEventListener('input', e => {
     e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 4);
+  });
+
+  // 種雄牛入力タブ切り替え
+  document.getElementById('btab-select').addEventListener('click', () => {
+    bullInputMode = 'select';
+    document.getElementById('bull-input-select').style.display = '';
+    document.getElementById('bull-input-free').style.display = 'none';
+    document.getElementById('btab-select').classList.add('is-active');
+    document.getElementById('btab-free').classList.remove('is-active');
+    document.getElementById('f-bull').required = true;
+    document.getElementById('f-bull-free').required = false;
+    updateBullHint();
+  });
+  document.getElementById('btab-free').addEventListener('click', () => {
+    bullInputMode = 'free';
+    document.getElementById('bull-input-select').style.display = 'none';
+    document.getElementById('bull-input-free').style.display = '';
+    document.getElementById('btab-free').classList.add('is-active');
+    document.getElementById('btab-select').classList.remove('is-active');
+    document.getElementById('f-bull').required = false;
+    document.getElementById('f-bull-free').required = true;
+    updateBullHint();
   });
 
   document.getElementById('record-form').addEventListener('submit', e => {
@@ -227,7 +267,7 @@ function setupEntryForm(){
     const farmer = document.getElementById('f-farmer').value.trim();
     const cow = document.getElementById('f-cow').value.trim();
     const eartag = document.getElementById('f-eartag').value.trim();
-    const bull = document.getElementById('f-bull').value;
+    const bull = getBullValue();
     const result = document.querySelector('#f-result-group input:checked').value;
     const score = document.getElementById('f-score').value;
     const note = document.getElementById('f-note').value.trim();
@@ -255,9 +295,9 @@ function setupEntryForm(){
     document.getElementById('f-farmer').value = '';
     document.getElementById('f-cow').value = '';
     document.getElementById('f-eartag').value = '';
-    document.getElementById('f-bull').value = '';
     document.getElementById('f-score').value = '';
     document.getElementById('f-note').value = '';
+    clearBullInput();
     setChoice(document.getElementById('f-result-group'), '鑑定待ち');
 
     renderAll();
@@ -945,6 +985,144 @@ function setupSettings(){
 }
 
 /* ---------------------------------------------------------------------- */
+/* 6. カレンダー                                                           */
+/* ---------------------------------------------------------------------- */
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth(); // 0-indexed
+
+function calEvents(){
+  // 受胎済み（result === '受胎'）かつ分娩予定日が有効な記録
+  return records.filter(r => r.result === '受胎' && r.dueDate && r.dueDate !== '－');
+}
+
+function renderCalendar(){
+  const today = todayStr();
+  const [ty, tm, td] = today.split('-').map(Number);
+  const label = `${calYear}年${calMonth + 1}月`;
+  document.getElementById('cal-month-label').textContent = label;
+
+  const events = calEvents();
+  // 今月の予定日を持つ記録をmap: date -> [records]
+  const byDate = {};
+  events.forEach(r => {
+    const [ey, em] = r.dueDate.split('-').map(Number);
+    if(ey === calYear && em === calMonth + 1){
+      (byDate[r.dueDate] = byDate[r.dueDate] || []).push(r);
+    }
+  });
+
+  // 月の最初の日の曜日（0=日）
+  const firstDow = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const daysInPrev = new Date(calYear, calMonth, 0).getDate();
+
+  const DOW_LABELS = ['日','月','火','水','木','金','土'];
+  let html = `<div class="cal-dow">${DOW_LABELS.map(d => `<span>${d}</span>`).join('')}</div><div class="cal-weeks">`;
+
+  // 前月の日付（グレー）
+  for(let i = 0; i < firstDow; i++){
+    const d = daysInPrev - firstDow + 1 + i;
+    html += `<div class="cal-cell cal-cell--other"><div class="cal-cell__day">${d}</div></div>`;
+  }
+
+  // 当月の日付
+  for(let d = 1; d <= daysInMonth; d++){
+    const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dow = new Date(calYear, calMonth, d).getDay();
+    const isToday = (calYear === ty && calMonth + 1 === tm && d === td);
+    const cls = ['cal-cell'];
+    if(isToday) cls.push('cal-cell--today');
+    if(dow === 0) cls.push('cal-cell--sun');
+    if(dow === 6) cls.push('cal-cell--sat');
+
+    const dayEvents = byDate[dateStr] || [];
+    let dotsHTML = '';
+    if(dayEvents.length === 1){
+      const r = dayEvents[0];
+      dotsHTML = `<span class="cal-dot" data-date="${dateStr}" title="${escapeHtml(r.farmer)} ${escapeHtml(r.cowName)}">${escapeHtml(r.cowName)}</span>`;
+    } else if(dayEvents.length > 1){
+      dotsHTML = `<span class="cal-dot cal-dot--multi" data-date="${dateStr}">${dayEvents.length}頭</span>`;
+    }
+
+    html += `<div class="${cls.join(' ')}"><div class="cal-cell__day">${d}</div>${dotsHTML}</div>`;
+  }
+
+  // 次月の日付（グレー）
+  const totalCells = firstDow + daysInMonth;
+  const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+  for(let d = 1; d <= remaining; d++){
+    html += `<div class="cal-cell cal-cell--other"><div class="cal-cell__day">${d}</div></div>`;
+  }
+
+  html += '</div>';
+  document.getElementById('cal-grid').innerHTML = html;
+
+  // 今月の予定日リストを日付順に表示
+  renderCalEventList(byDate, today);
+
+  // セルクリックでその日のイベントにスクロール
+  document.getElementById('cal-grid').querySelectorAll('.cal-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      const date = dot.dataset.date;
+      const el = document.querySelector(`.cal-event-item[data-date="${date}"]`);
+      if(el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+}
+
+function renderCalEventList(byDate, today){
+  const container = document.getElementById('cal-event-list');
+  const dates = Object.keys(byDate).sort();
+
+  if(!dates.length){
+    container.innerHTML = `<div class="cal-event-empty">この月の分娩予定はありません。</div>`;
+    return;
+  }
+
+  const color = colorForLineage;
+  let html = '';
+  dates.forEach(date => {
+    byDate[date].forEach(r => {
+      const lg = lineageOf(r.bull);
+      const diffDays = Math.round((new Date(date + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000);
+      let diffText = '';
+      if(diffDays === 0) diffText = '　本日';
+      else if(diffDays > 0) diffText = `　あと${diffDays}日`;
+      else diffText = `　${-diffDays}日経過`;
+      html += `
+      <div class="cal-event-item" data-date="${date}">
+        <div class="cal-event-item__date">${fmtDate(date)}${diffText}</div>
+        <div class="cal-event-item__name">${escapeHtml(r.farmer)} ／ ${escapeHtml(r.cowName)}　耳標 ${escapeHtml(r.earTag || '')}</div>
+        <div class="cal-event-item__sub">
+          <span class="lineage-chip"><span class="dot" style="background:${colorForLineage(lg)}"></span>${escapeHtml(r.bull)}</span>
+          　AI実施日 ${fmtDate(r.date)}
+        </div>
+      </div>`;
+    });
+  });
+  container.innerHTML = html;
+}
+
+function setupCalendar(){
+  document.getElementById('cal-prev').addEventListener('click', () => {
+    calMonth--;
+    if(calMonth < 0){ calMonth = 11; calYear--; }
+    renderCalendar();
+  });
+  document.getElementById('cal-next').addEventListener('click', () => {
+    calMonth++;
+    if(calMonth > 11){ calMonth = 0; calYear++; }
+    renderCalendar();
+  });
+  document.getElementById('cal-today').addEventListener('click', () => {
+    const now = new Date();
+    calYear = now.getFullYear();
+    calMonth = now.getMonth();
+    renderCalendar();
+  });
+}
+
+/* ---------------------------------------------------------------------- */
 /* タブ切り替え・全体描画                                                  */
 /* ---------------------------------------------------------------------- */
 function setupTabs(){
@@ -955,6 +1133,7 @@ function setupTabs(){
       tab.classList.add('is-active');
       document.getElementById(tab.dataset.view).classList.add('is-active');
       if(tab.dataset.view === 'view-stats') renderStats();
+      if(tab.dataset.view === 'view-calendar') renderCalendar();
     });
   });
 }
@@ -973,6 +1152,7 @@ function renderAll(){
   renderBullList();
   updateHeaderSub();
   if(document.getElementById('view-stats').classList.contains('is-active')) renderStats();
+  if(document.getElementById('view-calendar').classList.contains('is-active')) renderCalendar();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -986,6 +1166,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupBullList();
   setupStats();
   setupSettings();
+  setupCalendar();
   setupTabs();
   renderAll();
 });
