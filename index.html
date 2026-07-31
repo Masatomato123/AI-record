@@ -2,768 +2,393 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>術後増体記録 — 産業動物</title>
-<meta name="theme-color" content="#2E5D46">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E2420">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="術後増体記録">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" href="icon-192.png">
-<style>
-  :root{
-    --bg:#F1F3EE; --surface:#FFFFFF; --ink:#1B231D; --muted:#5F6B60;
-    --line:#D8DCD3; --line2:#E7EAE2;
-    --pine:#2E5D46; --pine-d:#224736; --pine-l:#E6EEE8;
-    --hay:#C0842A; --hay-l:#F6ECD9;
-    --danger:#B23A2E; --danger-l:#F6E4E1;
-    --focus:#2E5D46;
-    --mono:ui-monospace,"SF Mono","SFMono-Regular",Menlo,Consolas,"Roboto Mono",monospace;
-    --sans:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%}
-  body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;-webkit-text-size-adjust:100%}
-  button{font-family:inherit;cursor:pointer}
-  input,select,textarea{font-family:inherit;font-size:14px}
-  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-
-  /* ---- Top bar ---- */
-  header{position:sticky;top:0;z-index:20;background:var(--pine);color:#fff;
-    display:flex;align-items:center;gap:14px;padding:10px 16px;flex-wrap:wrap}
-  header .brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
-  header .brand b{font-size:16px;font-weight:700;letter-spacing:.02em}
-  header .brand span{font-size:11px;color:#CFE0D6;font-family:var(--mono)}
-  .tbtn{background:rgba(255,255,255,.10);color:#fff;border:1px solid rgba(255,255,255,.28);
-    border-radius:7px;padding:7px 11px;font-size:12.5px;font-weight:600;white-space:nowrap}
-  .tbtn:hover{background:rgba(255,255,255,.20)}
-  .tbtn.ghost{background:transparent}
-
-  /* ---- Layout ---- */
-  main{display:grid;grid-template-columns:320px 1fr;gap:0;height:calc(100vh - 55px)}
-  @media(max-width:820px){ main{grid-template-columns:1fr;height:auto} }
-
-  /* ---- Case list ---- */
-  aside{border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-height:0}
-  .list-head{padding:12px 14px 8px;border-bottom:1px solid var(--line2)}
-  .list-head .row{display:flex;gap:8px;align-items:center}
-  .search{flex:1;border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:#fff}
-  .addbtn{border:1px solid var(--pine);color:var(--pine);background:var(--pine-l);border-radius:7px;
-    padding:8px 10px;font-weight:700;font-size:13px}
-  .addbtn:hover{background:#dbe8df}
-  .count{font-size:11px;color:var(--muted);margin-top:6px;font-family:var(--mono)}
-  .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-top:8px;font-size:12px;min-height:20px}
-  .crumb button{background:none;border:none;padding:2px 4px;font-size:12px;color:var(--pine);font-weight:700;border-radius:5px;font-family:inherit}
-  .crumb button:hover{background:var(--pine-l)}
-  .crumb .sep{color:var(--line);font-size:11px}
-  .crumb .here{color:var(--ink);font-weight:700;padding:2px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px}
-  .crumb .lvl{color:var(--muted);font-weight:600;font-size:11px}
-  .caselist{overflow:auto;flex:1;min-height:120px}
-  .navrow{padding:11px 14px;border-bottom:1px solid var(--line2);cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border-left:3px solid transparent}
-  .navrow:hover{background:#F7F8F4}
-  .navrow .ico{width:22px;height:22px;flex:none;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:700}
-  .navrow.cat .ico{background:var(--pine-l);color:var(--pine)}
-  .navrow.farm .ico{background:var(--hay-l);color:#8a5d16}
-  .navrow .lbl{flex:1;font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .navrow .cnt{font-family:var(--mono);font-size:11px;color:var(--muted);background:#EEF1EA;border-radius:20px;padding:1px 8px}
-  .navrow .chev{color:var(--line);font-size:14px}
-  .caseitem{padding:10px 14px;border-bottom:1px solid var(--line2);cursor:pointer;display:block;width:100%;text-align:left;background:none;border-left:3px solid transparent}
-  .caseitem:hover{background:#F7F8F4}
-  .caseitem.sel{background:var(--pine-l);border-left-color:var(--pine)}
-  .caseitem .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-  .caseitem .name{font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .caseitem .tag{font-family:var(--mono);font-size:11px;color:var(--muted)}
-  .caseitem .sub{font-size:11.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .pill{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:20px;background:var(--hay-l);color:#8a5d16;margin-right:4px}
-  .empty-list{padding:24px 16px;color:var(--muted);font-size:12.5px;text-align:center}
-
-  /* ---- Detail ---- */
-  section.detail{overflow:auto;min-height:0;padding:0}
-  .placeholder{display:flex;height:100%;align-items:center;justify-content:center;color:var(--muted);
-    text-align:center;padding:40px;flex-direction:column;gap:8px}
-  .placeholder b{color:var(--ink);font-size:15px}
-  .dwrap{padding:18px 20px 40px;max-width:900px}
-
-  .chead{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}
-  .chead h2{margin:0;font-size:20px;letter-spacing:.01em}
-  .chead .tagno{font-family:var(--mono);color:var(--muted);font-size:13px;margin-left:2px}
-  .chead .sp{flex:1}
-  .lnk{background:none;border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:12px;color:var(--muted);font-weight:600}
-  .lnk:hover{border-color:var(--pine);color:var(--pine)}
-  .lnk.del:hover{border-color:var(--danger);color:var(--danger)}
-  .meta{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:12.5px;margin-bottom:16px}
-  .meta b{color:var(--ink);font-weight:600;font-family:var(--mono)}
-
-  /* stat cards */
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:18px}
-  @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
-  .stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-  .stat .k{font-size:11px;color:var(--muted);font-weight:600}
-  .stat .v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:24px;font-weight:600;line-height:1.15;margin-top:4px}
-  .stat .u{font-size:12px;color:var(--muted);font-weight:500}
-  .stat.accent .v{color:var(--hay)}
-  .stat.pine .v{color:var(--pine)}
-
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
-  .card h3{margin:0 0 12px;font-size:13px;letter-spacing:.04em;text-transform:none;color:var(--muted);font-weight:700;
-    display:flex;align-items:center;gap:8px}
-  .card h3::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--pine);display:inline-block}
-
-  /* entry form */
-  .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;align-items:end}
-  .fld{display:flex;flex-direction:column;gap:4px}
-  .fld label{font-size:11px;color:var(--muted);font-weight:600}
-  .fld input,.fld select,.fld textarea{border:1px solid var(--line);border-radius:7px;padding:8px 9px;background:#fff;width:100%}
-  .fld input.mono{font-family:var(--mono)}
-  .calc{font-size:10.5px;color:var(--pine);font-weight:600;min-height:13px}
-  .primary{background:var(--pine);color:#fff;border:none;border-radius:8px;padding:10px 16px;font-weight:700;font-size:13.5px}
-  .primary:hover{background:var(--pine-d)}
-  .form-actions{margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .hint{font-size:11px;color:var(--muted)}
-
-  /* table */
-  .tbl-wrap{overflow:auto}
-  table{border-collapse:collapse;width:100%;font-size:12.5px}
-  th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line2);white-space:nowrap}
-  th:first-child,td:first-child{text-align:left}
-  th{font-size:10.5px;color:var(--muted);font-weight:700;text-transform:none;position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--line)}
-  td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
-  tbody tr:hover{background:#F7F8F4}
-  .rowdel{border:none;background:none;color:var(--muted);font-size:15px;line-height:1;padding:0 4px}
-  .rowdel:hover{color:var(--danger)}
-  td.note{text-align:left;max-width:180px;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
-  .norec{color:var(--muted);font-size:12.5px;padding:14px 4px}
-
-  /* chart */
-  .chart-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-  .seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
-  .seg button{border:none;background:#fff;padding:5px 10px;font-size:11.5px;color:var(--muted);font-weight:600}
-  .seg button.on{background:var(--pine);color:#fff}
-  svg{display:block;width:100%;height:auto}
-
-  /* modal */
-  .modal-bg{position:fixed;inset:0;background:rgba(20,28,22,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
-  .modal{background:var(--surface);border-radius:12px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
-  .modal h3{margin:0 0 4px;font-size:17px}
-  .modal p.sub{margin:0 0 16px;color:var(--muted);font-size:12.5px}
-  .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .mgrid .full{grid-column:1/-1}
-  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-  .modal .fld input,.modal .fld select,.modal .fld textarea{width:100%}
-  .note-box{background:var(--hay-l);border:1px solid #e7d3ac;border-radius:8px;padding:10px 12px;font-size:11.5px;color:#7a5411;margin-top:12px}
-  .formula-line{font-family:var(--mono);font-size:12px;background:var(--pine-l);border-radius:6px;padding:8px 10px;margin-top:8px;color:var(--pine-d)}
-
-  /* toast */
-  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;
-    padding:11px 18px;border-radius:9px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;z-index:80;max-width:90vw}
-  #toast.show{opacity:1}
-  #toast.err{background:var(--danger)}
-
-  .foot{padding:10px 16px;color:var(--muted);font-size:11px;border-top:1px solid var(--line);background:var(--surface)}
-  :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+<meta name="apple-mobile-web-app-title" content="AI記録ノート">
+<title>人工授精記録ノート</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="brand"><b>術後増体記録</b><span>post-op growth · offline</span></div>
-  <button class="tbtn" id="btnImportCase">症例CSV読込</button>
-  <button class="tbtn ghost" id="btnImportRec">記録CSV読込</button>
-  <button class="tbtn ghost" id="btnExportRec">記録CSV書出</button>
-  <button class="tbtn ghost" id="btnExportCase">症例CSV書出</button>
-  <button class="tbtn ghost" id="btnTemplate">雛形</button>
-  <button class="tbtn ghost" id="btnSettings">推定式</button>
-  <input type="file" id="fileCase" accept=".csv,text/csv" hidden>
-  <input type="file" id="fileRec" accept=".csv,text/csv" hidden>
-</header>
+<div class="app">
 
-<main>
-  <aside>
-    <div class="list-head">
-      <div class="row">
-        <input class="search" id="search" placeholder="耳標・名号・農場・分類 で検索">
-        <button class="addbtn" id="btnNewCase" title="新規症例">＋</button>
+  <!-- ヘッダー -->
+  <header class="app__header">
+    <div class="app__tag-mark">AI</div>
+    <div class="app__title">
+      <h1>人工授精記録ノート</h1>
+      <p id="header-sub">牧場の記録台帳</p>
+    </div>
+    <button class="app__settings" id="btn-settings" aria-label="設定">⚙</button>
+  </header>
+
+  <!-- メイン -->
+  <main class="app__main">
+
+    <!-- ============================================================ -->
+    <!-- 1. 記録入力 -->
+    <!-- ============================================================ -->
+    <section class="view is-active" id="view-entry">
+      <div class="view__lead">
+        <h2>記録入力</h2>
+        <p>授精を実施したら、その場でタグを発行する感覚で記録します。</p>
       </div>
-      <div class="crumb" id="crumb"></div>
-      <div class="count" id="count"></div>
-    </div>
-    <div class="caselist" id="caselist"></div>
-  </aside>
 
-  <section class="detail" id="detail"></section>
-</main>
+      <form class="card" id="record-form">
 
-<div id="toast"></div>
+        <div class="field field--required">
+          <label for="f-date">実施年月日</label>
+          <input type="date" id="f-date" required>
+        </div>
 
-<script>
-"use strict";
-/* ============================ storage ============================ */
-const KEY="cattleGrowth.v1";
-let storageOK=true;
-const state={cases:[],measurements:[],selectedId:null,
-  formula:{name:"黒毛和種子牛（熊本県農研）",a:0.024323,b:-2.114190,c:55.256},
-  chartX:"date", nav:{cat:null,farm:null}};
+        <div class="field-row">
+          <div class="field field--required">
+            <label for="f-farmer">農家名</label>
+            <input type="text" id="f-farmer" required placeholder="例：吉田勝俊">
+          </div>
+          <div class="field field--required">
+            <label for="f-cow">名号</label>
+            <input type="text" id="f-cow" required placeholder="例：ゆきしげ">
+          </div>
+        </div>
 
-function save(){
-  try{localStorage.setItem(KEY,JSON.stringify({cases:state.cases,measurements:state.measurements,formula:state.formula}));}
-  catch(e){storageOK=false;}
-}
-function load(){
-  try{
-    const raw=localStorage.getItem(KEY);
-    if(raw){const d=JSON.parse(raw);
-      state.cases=d.cases||[];state.measurements=d.measurements||[];
-      if(d.formula)state.formula=d.formula;}
-  }catch(e){storageOK=false;}
-}
+        <div class="field field--required">
+          <label for="f-eartag">耳標番号（耳4桁）</label>
+          <input type="text" id="f-eartag" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" required placeholder="例：0972">
+        </div>
 
-/* ============================ helpers ============================ */
-const $=s=>document.querySelector(s);
-const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-let toastT;
-function toast(msg,err){const t=$("#toast");t.textContent=msg;t.className=(err?"err ":"")+"show";clearTimeout(toastT);toastT=setTimeout(()=>t.className="",err?4200:2600);}
+        <div class="field field--required">
+          <label>種雄牛</label>
+          <div class="bull-input-tabs">
+            <button type="button" class="bull-tab is-active" id="btab-select">リストから選ぶ</button>
+            <button type="button" class="bull-tab" id="btab-free">自由入力</button>
+          </div>
+          <div id="bull-input-select">
+            <select id="f-bull" required>
+              <option value="">選択してください</option>
+            </select>
+            <div class="field__hint">取扱中の種雄牛のみ表示されます。</div>
+          </div>
+          <div id="bull-input-free" style="display:none;">
+            <input type="text" id="f-bull-free" placeholder="例：○○農家所有 △△">
+            <div class="field__hint">畜主所有の精液など、リストにない場合に入力してください。</div>
+          </div>
+          <div class="field__hint" id="f-bull-hint"></div>
+        </div>
 
-function parseDate(v){
-  if(v==null||v==="")return null;
-  if(v instanceof Date)return v;
-  const s=String(v).trim();
-  if(/^\d+(\.\d+)?$/.test(s)){ // Excel serial number fallback
-    const n=parseFloat(s);
-    if(n>20000&&n<80000){const ms=Math.round((n-25569)*86400000);const d=new Date(ms);return isNaN(d)?null:d;}
-  }
-  const m=s.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/);
-  if(m)return new Date(+m[1],+m[2]-1,+m[3]);
-  const d=new Date(s);return isNaN(d)?null:d;
-}
-const pad=n=>String(n).padStart(2,"0");
-function fmtDate(d){if(!d)return"";const x=d instanceof Date?d:parseDate(d);if(!x||isNaN(x))return"";return x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate());}
-function todayStr(){return fmtDate(new Date());}
-function daysBetween(a,b){const A=parseDate(a),B=parseDate(b);if(!A||!B)return null;return Math.round((B-A)/86400000);}
-function num(v){if(v==null||v==="")return null;const n=parseFloat(String(v).replace(/[, ]/g,""));return isNaN(n)?null:n;}
-function round1(n){return n==null?null:Math.round(n*10)/10;}
+        <div class="field field--required">
+          <label>受胎判定</label>
+          <div class="choice-group" id="f-result-group">
+            <label class="choice" data-val="鑑定待ち"><input type="radio" name="result" value="鑑定待ち" checked><span>鑑定待ち</span></label>
+            <label class="choice" data-val="受胎"><input type="radio" name="result" value="受胎"><span>受胎</span></label>
+            <label class="choice" data-val="不受胎"><input type="radio" name="result" value="不受胎"><span>不受胎</span></label>
+          </div>
+          <div class="field__hint">記録時点で判定が出ていない場合は「鑑定待ち」を選び、判定欄から後で確定できます。</div>
+        </div>
 
-function estWeight(girth){
-  const g=num(girth);if(g==null)return null;
-  const f=state.formula;return round1(f.a*g*g+f.b*g+f.c);
-}
+        <div class="field">
+          <label for="f-score">状態評価（5段階）</label>
+          <select id="f-score">
+            <option value="">未評価</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+        </div>
 
-/* ============================ CSV ============================ */
-function parseCSV(text){
-  text=text.replace(/^\uFEFF/,"");
-  const rows=[];let row=[],cur="",q=false;
-  for(let i=0;i<text.length;i++){const c=text[i];
-    if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;}else q=false;} else cur+=c; }
-    else{
-      if(c==='"')q=true;
-      else if(c===','){row.push(cur);cur="";}
-      else if(c==='\n'){row.push(cur);rows.push(row);row=[];cur="";}
-      else if(c==='\r'){}
-      else cur+=c;
-    }
-  }
-  if(cur!==""||row.length){row.push(cur);rows.push(row);}
-  return rows.filter(r=>r.length&&!(r.length===1&&r[0].trim()===""));
-}
-function toCSV(headers,rows){
-  const q=v=>{v=v==null?"":String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
-  const lines=[headers.map(q).join(",")];
-  rows.forEach(r=>lines.push(headers.map(h=>q(r[h])).join(",")));
-  return "\uFEFF"+lines.join("\r\n");
-}
-function download(name,text){
-  const blob=new Blob([text],{type:"text/csv;charset=utf-8"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
-}
-const normHead=h=>String(h||"").trim().replace(/\s+/g,"").replace(/[()（）]/g,"").toLowerCase();
+        <div class="field">
+          <label for="f-note">備考</label>
+          <textarea id="f-note" placeholder="気づいたことがあればメモ"></textarea>
+        </div>
 
-const CASE_MAP={
-  "症例id":"id","id":"id",
-  "農場":"farm","牧場":"farm",
-  "カルテ番号":"chartNo","カルテno":"chartNo","カルテ":"chartNo",
-  "耳標番号2":"earTag","耳標番号":"earTag","耳標":"earTag","個体識別番号":"earTag",
-  "名号":"name","名前":"name","個体名":"name",
-  "性別":"sex",
-  "生年月日":"birthDate","誕生日":"birthDate","出生日":"birthDate",
-  "技術名":"procedure","術式":"procedure","手術名":"procedure","手技":"procedure",
-  "分類":"category","症例分類":"category","カテゴリ":"category","症例種別":"category","オペ種別":"category",
-  "実施日":"surgeryDate","手術日":"surgeryDate",
-  "品種":"breed",
-  "主治医コード":"attendingVet","実施獣医師コード":"performingVet",
-  "備考":"notes","メモ":"notes"
-};
-const REC_MAP={
-  "症例id":"caseId","id":"id",
-  "主治医コード":"attendingVet","カルテ番号":"chartNo","カルテ":"chartNo",
-  "耳標番号2":"earTag","耳標番号":"earTag","耳標":"earTag",
-  "測定日":"date","日付":"date",
-  "胸囲cm":"chestGirth","胸囲":"chestGirth",
-  "推定体重kg":"estWeight","推定体重":"estWeight",
-  "実測体重kg":"actualWeight","実測体重":"actualWeight","体重kg":"actualWeight","体重":"actualWeight",
-  "bcs":"bcs","備考":"notes","メモ":"notes"
-};
-function mapRows(rows,map){
-  if(!rows.length)return[];
-  const head=rows[0].map(normHead);
-  return rows.slice(1).map(r=>{const o={};head.forEach((h,i)=>{const k=map[h];if(k)o[k]=(r[i]||"").trim();});return o;});
-}
+        <div class="preview" id="entry-preview">
+          <dl>
+            <dt>通し番号</dt><dd id="pv-serial">-</dd>
+            <dt>年度 / 年度内番号</dt><dd id="pv-yearno">-</dd>
+            <dt>鑑定目安日（+42日）</dt><dd id="pv-check">-</dd>
+            <dt>分娩予定日（+285日）</dt><dd id="pv-due">-</dd>
+          </dl>
+        </div>
 
-/* ============================ render: list ============================ */
-function caseKey(c){ // カルテ番号は主治医コードとセットで一意
-  const v=String(c.attendingVet||"").trim(), n=String(c.chartNo||"").trim();
-  if(v&&n)return v+"-"+n; return n||v||"";
-}
-function caseLabel(c){return c.name||caseKey(c)||c.earTag||"（無名）";}
-function ageMonths(days){return days==null?null:Math.round(days/30.4*10)/10;}
-function categoryOf(c){return (String(c.category||"").trim())||(String(c.procedure||"").trim())||"未分類";}
-function farmOf(c){return (String(c.farm||"").trim())||"（農場未設定）";}
+        <button type="submit" class="btn btn--accent">この内容で記録する</button>
+      </form>
+    </section>
 
-function caseRowHTML(c){
-  const n=state.measurements.filter(m=>m.caseId===c.id).length;
-  return `<button class="caseitem ${c.id===state.selectedId?"sel":""}" data-id="${c.id}">
-    <div class="top"><span class="name">${esc(caseLabel(c))}</span><span class="tag">${esc(caseKey(c))}</span></div>
-    <div class="sub">${c.farm?'<span class="pill">'+esc(c.farm)+'</span>':""}${c.earTag?'耳標'+esc(c.earTag)+' · ':''}${esc(c.procedure||"")}${n?` · 記録${n}件`:""}</div>
-  </button>`;
-}
-function bindCaseRows(el){el.querySelectorAll(".caseitem").forEach(b=>b.onclick=()=>{state.selectedId=b.dataset.id;render();});}
-
-function renderList(){
-  const q=$("#search").value.trim().toLowerCase();
-  const el=$("#caselist"), crumb=$("#crumb"), cnt=$("#count");
-  const suffix=storageOK?"":" · 保存不可(CSVで書出を)";
-
-  if(!state.cases.length){crumb.innerHTML="";cnt.textContent="0 症例"+suffix;
-    el.innerHTML='<div class="empty-list">症例がありません。<br>「症例CSV読込」または「＋」で追加してください。</div>';return;}
-
-  /* --- 検索モード: 階層を無視して該当個体をフラット表示 --- */
-  if(q){
-    crumb.innerHTML='<span class="lvl">検索結果</span>';
-    const list=state.cases.filter(c=>[c.name,c.earTag,c.farm,c.chartNo,c.attendingVet,caseKey(c),c.procedure,categoryOf(c)]
-      .some(v=>String(v||"").toLowerCase().includes(q)));
-    cnt.textContent=`${list.length} 件ヒット`+suffix;
-    el.innerHTML=list.length?list.map(caseRowHTML).join(""):'<div class="empty-list">該当なし</div>';
-    bindCaseRows(el);return;
-  }
-
-  const nav=state.nav;
-
-  /* --- 第1階層: 分類 --- */
-  if(!nav.cat){
-    crumb.innerHTML='<span class="lvl">分類を選択</span>';
-    const groups={};
-    state.cases.forEach(c=>{const k=categoryOf(c);(groups[k]=groups[k]||[]).push(c);});
-    const keys=Object.keys(groups).sort((a,b)=>a.localeCompare(b,"ja"));
-    cnt.textContent=`${keys.length} 分類 / ${state.cases.length} 症例`+suffix;
-    el.innerHTML=keys.map(k=>`<button class="navrow cat" data-cat="${esc(k)}">
-      <span class="ico">術</span><span class="lbl">${esc(k)}</span>
-      <span class="cnt">${groups[k].length}</span><span class="chev">›</span></button>`).join("");
-    el.querySelectorAll(".navrow").forEach(b=>b.onclick=()=>{state.nav={cat:b.dataset.cat,farm:null};render();});
-    return;
-  }
-
-  /* --- 第2階層: 農場 --- */
-  if(!nav.farm){
-    crumb.innerHTML=`<button data-to="root">すべて</button><span class="sep">›</span><span class="here">${esc(nav.cat)}</span>`;
-    const inCat=state.cases.filter(c=>categoryOf(c)===nav.cat);
-    const groups={};
-    inCat.forEach(c=>{const k=farmOf(c);(groups[k]=groups[k]||[]).push(c);});
-    const keys=Object.keys(groups).sort((a,b)=>a.localeCompare(b,"ja"));
-    cnt.textContent=`${keys.length} 農場 / ${inCat.length} 症例`+suffix;
-    el.innerHTML=keys.length?keys.map(k=>`<button class="navrow farm" data-farm="${esc(k)}">
-      <span class="ico">農</span><span class="lbl">${esc(k)}</span>
-      <span class="cnt">${groups[k].length}</span><span class="chev">›</span></button>`).join(""):'<div class="empty-list">この分類の症例はありません</div>';
-    el.querySelectorAll(".navrow").forEach(b=>b.onclick=()=>{state.nav={cat:nav.cat,farm:b.dataset.farm};render();});
-    bindCrumb(crumb);
-    return;
-  }
-
-  /* --- 第3階層: 個体 --- */
-  crumb.innerHTML=`<button data-to="root">すべて</button><span class="sep">›</span>`+
-    `<button data-to="cat">${esc(nav.cat)}</button><span class="sep">›</span><span class="here">${esc(nav.farm)}</span>`;
-  const list=state.cases.filter(c=>categoryOf(c)===nav.cat&&farmOf(c)===nav.farm)
-    .sort((a,b)=>caseLabel(a).localeCompare(caseLabel(b),"ja"));
-  cnt.textContent=`${list.length} 症例`+suffix;
-  el.innerHTML=list.length?list.map(caseRowHTML).join(""):'<div class="empty-list">該当なし</div>';
-  bindCaseRows(el);
-  bindCrumb(crumb);
-}
-function bindCrumb(crumb){
-  crumb.querySelectorAll("button[data-to]").forEach(b=>b.onclick=()=>{
-    if(b.dataset.to==="root")state.nav={cat:null,farm:null};
-    else if(b.dataset.to==="cat")state.nav={cat:state.nav.cat,farm:null};
-    render();
-  });
-}
-
-/* ============================ render: detail ============================ */
-function measForCase(id){
-  return state.measurements.filter(m=>m.caseId===id)
-    .sort((a,b)=>(parseDate(a.date)||0)-(parseDate(b.date)||0));
-}
-function weightOf(m){const a=num(m.actualWeight);return a!=null?a:num(m.estWeight);}
-
-function renderDetail(){
-  const c=state.cases.find(x=>x.id===state.selectedId);
-  const d=$("#detail");
-  if(!c){d.innerHTML='<div class="placeholder"><b>症例を選択してください</b><span>左の一覧から選ぶか、CSVを読み込みます。</span></div>';return;}
-  const ms=measForCase(c.id);
-  const latest=ms[ms.length-1], first=ms[0];
-  let dg=null,gain=null,spanD=null;
-  if(ms.length>=2){
-    const w0=weightOf(first),w1=weightOf(latest);
-    spanD=daysBetween(first.date,latest.date);
-    if(w0!=null&&w1!=null){gain=round1(w1-w0);if(spanD>0)dg=Math.round((w1-w0)/spanD*1000)/1000;}
-  }
-  const latestW=latest?weightOf(latest):null;
-  const nextDate=(()=>{ if(latest){const d=parseDate(latest.date); if(d){const n=new Date(d);n.setMonth(n.getMonth()+1);return fmtDate(n);}} return todayStr(); })();
-  const ageNow=daysBetween(c.birthDate,todayStr());
-  const ageNowMo=ageMonths(ageNow);
-  const ageOp=daysBetween(c.birthDate,c.surgeryDate);
-  const meta=[["分類",categoryOf(c)],["主治医",c.attendingVet],["カルテ",c.chartNo],["実施医",c.performingVet],
-    ["耳標",c.earTag],["農場",c.farm],["性別",c.sex],["品種",c.breed],
-    ["生年月日",fmtDate(c.birthDate)],
-    ["手術日",fmtDate(c.surgeryDate)],["手術時日齢",ageOp!=null?ageOp+"日":""],
-    ["術式",c.procedure]].filter(x=>x[1]);
-
-  d.innerHTML=`<div class="dwrap">
-    <div class="chead">
-      <div>
-        <h2>${esc(caseLabel(c))}<span class="tagno">${esc(caseKey(c))}</span></h2>
+    <!-- ============================================================ -->
+    <!-- 2. 記録一覧 -->
+    <!-- ============================================================ -->
+    <section class="view" id="view-list">
+      <div class="view__lead">
+        <h2>記録一覧</h2>
+        <p>カードをタップすると詳細の確認・編集ができます。</p>
       </div>
-      <div class="sp"></div>
-      <button class="lnk" id="editCase">編集</button>
-      <button class="lnk del" id="delCase">削除</button>
-    </div>
-    <div class="meta">${meta.map(m=>`<span>${esc(m[0])}: <b>${esc(m[1])}</b></span>`).join("")}</div>
 
-    <div class="stats">
-      <div class="stat"><div class="k">現在日齢</div><div class="v">${ageNow!=null?ageNow:"—"}<span class="u"> 日${ageNowMo!=null?" / "+ageNowMo+"ヶ月":""}</span></div></div>
-      <div class="stat pine"><div class="k">最新体重</div><div class="v">${latestW!=null?latestW:"—"}<span class="u"> kg</span></div></div>
-      <div class="stat accent"><div class="k">日増体量 (DG)</div><div class="v">${dg!=null?dg:"—"}<span class="u"> kg/日</span></div></div>
-      <div class="stat"><div class="k">総増体</div><div class="v">${gain!=null?(gain>0?"+":"")+gain:"—"}<span class="u"> kg</span></div></div>
-      <div class="stat"><div class="k">記録数</div><div class="v">${ms.length}<span class="u"> 件${spanD!=null?" / "+spanD+"日":""}</span></div></div>
-    </div>
-
-    <div class="card">
-      <h3>測定を追加${latest?`　<span style="font-weight:500;color:var(--muted)">前回 ${fmtDate(latest.date)}（${daysBetween(latest.date,todayStr())}日前）</span>`:""}</h3>
-      <div class="form-grid">
-        <div class="fld"><label>測定日</label><input type="date" id="mDate" class="mono" value="${nextDate}"></div>
-        <div class="fld"><label>胸囲 (cm)</label><input id="mGirth" class="mono" inputmode="decimal" placeholder="例 120"></div>
-        <div class="fld"><label>推定体重 (kg)</label><input id="mEst" class="mono" inputmode="decimal" placeholder="自動計算"><div class="calc" id="mCalc"></div></div>
-        <div class="fld"><label>実測体重 (kg)</label><input id="mAct" class="mono" inputmode="decimal" placeholder="任意"></div>
-        <div class="fld"><label>BCS</label><input id="mBcs" class="mono" inputmode="decimal" placeholder="任意"></div>
-        <div class="fld"><label>備考</label><input id="mNote" placeholder="任意"></div>
+      <div class="filterbar">
+        <select id="lf-year"><option value="">年度：すべて</option></select>
+        <select id="lf-result">
+          <option value="">判定：すべて</option>
+          <option value="受胎">受胎</option>
+          <option value="不受胎">不受胎</option>
+          <option value="鑑定待ち">鑑定待ち</option>
+        </select>
+        <input type="text" id="lf-search" class="grow" placeholder="農家名・名号・種雄牛で検索">
       </div>
-      <div class="form-actions">
-        <button class="primary" id="addMeas">記録を追加</button>
-        <span class="hint" id="autoInfo"></span>
+
+      <div id="record-list"></div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 3. 鑑定待ち -->
+    <!-- ============================================================ -->
+    <section class="view" id="view-pending">
+      <div class="view__lead">
+        <h2>鑑定待ち</h2>
+        <p>鑑定目安日が近い順に表示します。結果が出たら判定を確定してください。</p>
       </div>
-    </div>
 
-    <div class="card">
-      <div class="chart-head">
-        <h3 style="margin:0">増体推移</h3>
-        <div class="sp" style="flex:1"></div>
-        <div class="seg"><button data-x="date" class="${state.chartX==="date"?"on":""}">測定日</button><button data-x="dpo" class="${state.chartX==="dpo"?"on":""}">術後日数</button></div>
+      <div id="pending-list"></div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 4. 種雄牛リスト -->
+    <!-- ============================================================ -->
+    <section class="view" id="view-bulls">
+      <div class="view__lead">
+        <h2>種雄牛リスト</h2>
+        <p>血統ごとに色分けして表示しています。タップで詳細表示。</p>
       </div>
-      <div id="chart"></div>
+
+      <div class="filterbar">
+        <select id="blf-handling">
+          <option value="">取扱：すべて</option>
+          <option value="〇">取扱中のみ</option>
+          <option value="×">取扱なしのみ</option>
+        </select>
+        <input type="text" id="blf-search" class="grow" placeholder="種雄牛名・読みで検索">
+      </div>
+
+      <button class="btn btn--ghost" id="btn-add-bull" style="margin-bottom:12px;">＋ 種雄牛を追加</button>
+
+      <form class="card" id="bull-form" style="display:none;">
+        <div class="field field--required">
+          <label for="bf-name">種雄牛名</label>
+          <input type="text" id="bf-name" required placeholder="例：若百合">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="bf-reading">読み</label>
+            <input type="text" id="bf-reading" placeholder="例：わかゆり">
+          </div>
+          <div class="field">
+            <label for="bf-owner">所有</label>
+            <input type="text" id="bf-owner" placeholder="例：県">
+          </div>
+        </div>
+        <div class="field-grid3">
+          <div class="field">
+            <label for="bf-sire1">1代祖</label>
+            <input type="text" id="bf-sire1">
+          </div>
+          <div class="field">
+            <label for="bf-sire2">2代祖</label>
+            <input type="text" id="bf-sire2">
+          </div>
+          <div class="field">
+            <label for="bf-sire3">3代祖</label>
+            <input type="text" id="bf-sire3">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field field--required">
+            <label for="bf-lineage">血統</label>
+            <input type="text" id="bf-lineage" list="lineage-list" required placeholder="例：気高">
+            <datalist id="lineage-list"></datalist>
+          </div>
+          <div class="field">
+            <label for="bf-price">単価</label>
+            <input type="text" id="bf-price" inputmode="numeric" placeholder="例：3300">
+          </div>
+        </div>
+        <div class="field">
+          <label>取り扱い</label>
+          <div class="choice-group">
+            <label class="choice" data-val="〇"><input type="radio" name="handling" value="〇" checked><span>〇 取扱中</span></label>
+            <label class="choice" data-val="×"><input type="radio" name="handling" value="×"><span>× 取扱なし</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="bf-comment">ひとこと</label>
+          <textarea id="bf-comment" placeholder="特徴・メモ"></textarea>
+        </div>
+        <div class="field">
+          <label for="bf-caution">注意点</label>
+          <textarea id="bf-caution" placeholder="注意点"></textarea>
+        </div>
+        <input type="hidden" id="bf-id">
+        <div class="btn-row">
+          <button type="button" class="btn btn--ghost" id="btn-cancel-bull">キャンセル</button>
+          <button type="submit" class="btn btn--accent">保存する</button>
+        </div>
+      </form>
+
+      <div id="bull-list"></div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 5. 集計 -->
+    <!-- ============================================================ -->
+    <section class="view" id="view-stats">
+      <div class="view__lead">
+        <h2>集計</h2>
+        <p>期間・年度・血統や種雄牛で絞り込んで受胎率を確認できます。</p>
+      </div>
+
+      <div class="filterbar">
+        <input type="date" id="sf-from" class="grow">
+        <input type="date" id="sf-to" class="grow">
+      </div>
+
+      <div class="checkbox-pills" id="sf-year-pills"></div>
+
+      <div class="filterbar">
+        <select id="sf-lineage" class="grow"><option value="">血統：すべて</option></select>
+        <select id="sf-bull" class="grow"><option value="">種雄牛：すべて</option></select>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box stat-box--hero">
+          <div class="stat-box__num" id="st-rate">-%</div>
+          <div class="stat-box__label">累計受胎率（判定済みのうち受胎の割合）</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box__num" id="st-total">0</div>
+          <div class="stat-box__label">総授精件数</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box__num" id="st-ok">0</div>
+          <div class="stat-box__label">受胎</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box__num" id="st-no">0</div>
+          <div class="stat-box__label">不受胎</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="stat-chart" height="160"></canvas>
+        <div class="chart-wrap__caption">判定が確定した記録の累計受胎率の推移</div>
+      </div>
+
+      <div class="card">
+        <div class="card__title" style="margin-bottom:8px;">種雄牛別の成績</div>
+        <table class="bd-table" id="bd-table-bull">
+          <thead><tr><th>種雄牛</th><th>件数</th><th>受胎</th><th>受胎率</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card__title" style="margin-bottom:8px;">血統別の成績</div>
+        <table class="bd-table" id="bd-table-lineage">
+          <thead><tr><th>血統</th><th>件数</th><th>受胎</th><th>受胎率</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 6. 予定日カレンダー -->
+    <!-- ============================================================ -->
+    <section class="view" id="view-calendar">
+      <div class="view__lead">
+        <h2>予定日カレンダー</h2>
+        <p>受胎牛の分娩予定日を月カレンダーで確認できます。</p>
+      </div>
+
+      <div class="cal-nav">
+        <button class="btn btn--ghost btn--sm" id="cal-prev">&#8249;</button>
+        <span id="cal-month-label" class="cal-month-label"></span>
+        <button class="btn btn--ghost btn--sm" id="cal-next">&#8250;</button>
+        <button class="btn btn--ghost btn--sm" id="cal-today">今月</button>
+      </div>
+
+      <div class="cal-grid" id="cal-grid"></div>
+
+      <div id="cal-event-list"></div>
+    </section>
+
+  </main>
+
+  <!-- ボトムナビ -->
+  <nav class="tabbar">
+    <button class="tab is-active" data-view="view-entry">
+      <span class="tab__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
+      入力
+    </button>
+    <button class="tab" data-view="view-list">
+      <span class="tab__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+      一覧
+    </button>
+    <button class="tab" data-view="view-pending">
+      <span class="tab__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+      鑑定待ち
+    </button>
+    <button class="tab" data-view="view-bulls">
+      <span class="tab__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9c0-2 1.5-4 3-4 1 0 1.5 1 1.5 1M19 9c0-2-1.5-4-3-4-1 0-1.5 1-1.5 1"/><ellipse cx="12" cy="13" rx="7" ry="6"/><circle cx="9.5" cy="12" r="0.8" fill="currentColor"/><circle cx="14.5" cy="12" r="0.8" fill="currentColor"/><path d="M10 15.5c.7.6 1.3.6 2 0"/></svg></span>
+      種雄牛
+    </button>
+    <button class="tab" data-view="view-stats">
+      <span class="tab__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
+      集計
+    </button>
+    <button class="tab" data-view="view-calendar">
+      <span class="tab__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><circle cx="8" cy="15" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg></span>
+      予定日
+    </button>
+  </nav>
+
+  <!-- 設定モーダル -->
+  <div class="modal-overlay" id="settings-overlay">
+    <div class="modal">
+      <h3>設定・データ管理</h3>
+
+      <div class="modal__section">
+        <p>このアプリのデータは端末内（ブラウザ）にのみ保存されます。機種変更や他の端末と記録を共有する場合は、JSONファイルで書き出し・読み込みしてください。</p>
+        <div class="btn-row">
+          <button class="btn btn--ghost btn--sm" id="btn-export" style="width:100%;">データを書き出す（JSON）</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <label class="btn btn--ghost btn--sm" style="width:100%; cursor:pointer;">
+            データを読み込む（JSON）
+            <input type="file" id="btn-import" accept="application/json" style="display:none;">
+          </label>
+        </div>
+      </div>
+
+      <div class="modal__section">
+        <p>血統ごとの表示色</p>
+        <div id="lineage-color-list"></div>
+      </div>
+
+      <div class="modal__section">
+        <p>すべての記録・種雄牛リストを初期状態に戻します。元に戻せません。</p>
+        <button class="btn btn--danger btn--sm" id="btn-reset" style="width:100%;">データを初期化する</button>
+      </div>
+
+      <div class="modal__close" id="btn-close-settings">閉じる</div>
     </div>
+  </div>
 
-    <div class="card">
-      <h3>測定履歴</h3>
-      <div class="tbl-wrap" id="histWrap"></div>
-    </div>
-  </div>`;
+  <div class="toast" id="toast"></div>
+</div>
 
-  renderChart(c,ms);
-  renderHistory(c,ms);
-
-  // wire entry
-  const gEl=$("#mGirth"),eEl=$("#mEst"),cEl=$("#mCalc");
-  let manual=false;
-  eEl.addEventListener("input",()=>{manual=true;});
-  function recalc(){
-    const w=estWeight(gEl.value);
-    cEl.textContent=w!=null?`式より ${w} kg`:"";
-    if(!manual)eEl.value=w!=null?w:"";
-  }
-  gEl.addEventListener("input",recalc);
-  $("#autoInfo").textContent=(c.birthDate?"日齢":"")+(c.birthDate&&c.surgeryDate?"・":"")+(c.surgeryDate?"術後日数":"")+((c.birthDate||c.surgeryDate)?"は測定日から自動計算":"");
-  $("#addMeas").onclick=()=>addMeasurement(c);
-  $("#editCase").onclick=()=>openCaseModal(c);
-  $("#delCase").onclick=()=>{if(confirm(`症例「${caseLabel(c)}」と記録を削除しますか？`)){
-    state.measurements=state.measurements.filter(m=>m.caseId!==c.id);
-    state.cases=state.cases.filter(x=>x.id!==c.id);state.selectedId=null;save();render();toast("削除しました");}};
-  d.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{state.chartX=b.dataset.x;renderChart(c,measForCase(c.id));d.querySelectorAll(".seg button").forEach(x=>x.classList.toggle("on",x.dataset.x===state.chartX));});
-}
-
-function addMeasurement(c){
-  const date=$("#mDate").value;
-  const girth=$("#mGirth").value.trim();
-  let est=$("#mEst").value.trim();
-  const act=$("#mAct").value.trim();
-  if(!date){toast("測定日を入力してください",true);return;}
-  if(!girth&&!est&&!act){toast("胸囲か体重を入力してください",true);return;}
-  if(!est&&girth){const w=estWeight(girth);if(w!=null)est=w;}
-  const m={id:uid(),caseId:c.id,date:fmtDate(date),
-    chestGirth:girth||"",estWeight:est||"",actualWeight:act||"",
-    bcs:$("#mBcs").value.trim(),notes:$("#mNote").value.trim(),
-    ageDays:daysBetween(c.birthDate,date),daysPostOp:daysBetween(c.surgeryDate,date)};
-  state.measurements.push(m);save();render();toast("記録を追加しました");
-}
-
-function renderHistory(c,ms){
-  const w=$("#histWrap");
-  if(!ms.length){w.innerHTML='<div class="norec">まだ記録がありません。上のフォームから追加してください。</div>';return;}
-  const rows=ms.slice().reverse().map(m=>{
-    const age=m.ageDays!=null?m.ageDays:daysBetween(c.birthDate,m.date);
-    const dpo=m.daysPostOp!=null?m.daysPostOp:daysBetween(c.surgeryDate,m.date);
-    return `<tr>
-      <td>${esc(fmtDate(m.date))}</td>
-      <td class="num">${age!=null?age:"—"}</td>
-      <td class="num">${dpo!=null?dpo:"—"}</td>
-      <td class="num">${esc(m.chestGirth||"—")}</td>
-      <td class="num">${m.estWeight!==""&&m.estWeight!=null?esc(m.estWeight):"—"}</td>
-      <td class="num">${m.actualWeight!==""&&m.actualWeight!=null?esc(m.actualWeight):"—"}</td>
-      <td class="num">${esc(m.bcs||"—")}</td>
-      <td class="note">${esc(m.notes||"")}</td>
-      <td><button class="rowdel" data-id="${m.id}" title="削除">×</button></td>
-    </tr>`;}).join("");
-  w.innerHTML=`<table><thead><tr>
-    <th>測定日</th><th>日齢</th><th>術後</th><th>胸囲cm</th><th>推定kg</th><th>実測kg</th><th>BCS</th><th style="text-align:left">備考</th><th></th>
-    </tr></thead><tbody>${rows}</tbody></table>`;
-  w.querySelectorAll(".rowdel").forEach(b=>b.onclick=()=>{
-    state.measurements=state.measurements.filter(m=>m.id!==b.dataset.id);save();render();toast("記録を削除しました");});
-}
-
-function renderChart(c,ms){
-  const host=$("#chart");if(!host)return;
-  const pts=ms.map(m=>({x:state.chartX==="dpo"?(m.daysPostOp!=null?m.daysPostOp:daysBetween(c.surgeryDate,m.date)):parseDate(m.date),
-    est:num(m.estWeight),act:num(m.actualWeight)})).filter(p=>p.x!=null&&(p.est!=null||p.act!=null));
-  if(pts.length<1){host.innerHTML='<div class="norec">記録が増えるとグラフが表示されます。</div>';return;}
-  const W=760,H=260,P={l:46,r:14,t:14,b:34};
-  const xs=pts.map(p=>state.chartX==="dpo"?p.x:p.x.getTime());
-  const ys=pts.flatMap(p=>[p.est,p.act].filter(v=>v!=null));
-  let minX=Math.min(...xs),maxX=Math.max(...xs);if(minX===maxX){minX-=1;maxX+=1;}
-  let minY=Math.min(...ys),maxY=Math.max(...ys);const padY=(maxY-minY)*0.12||5;minY=Math.max(0,minY-padY);maxY+=padY;
-  const sx=x=>P.l+(x-minX)/(maxX-minX)*(W-P.l-P.r);
-  const sy=y=>H-P.b-(y-minY)/(maxY-minY)*(H-P.t-P.b);
-  const gx=x=>sx(state.chartX==="dpo"?x:x);
-  // gridlines Y
-  let grid="",yl="";const steps=4;
-  for(let i=0;i<=steps;i++){const yv=minY+(maxY-minY)*i/steps;const yy=sy(yv);
-    grid+=`<line x1="${P.l}" y1="${yy}" x2="${W-P.r}" y2="${yy}" stroke="var(--line2)"/>`;
-    yl+=`<text x="${P.l-6}" y="${yy+3}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="ui-monospace,Menlo,Consolas,monospace">${Math.round(yv)}</text>`;}
-  // x labels (ends + mid)
-  function xlabel(v){return state.chartX==="dpo"?v+"d":fmtDate(new Date(v)).slice(5);}
-  const xticks=[minX,(minX+maxX)/2,maxX];
-  let xl=xticks.map(v=>`<text x="${gx(v)}" y="${H-12}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="ui-monospace,Menlo,Consolas,monospace">${xlabel(v)}</text>`).join("");
-  const seq=pts.map(p=>({X:gx(state.chartX==="dpo"?p.x:p.x.getTime()),est:p.est,act:p.act}));
-  const estPts=seq.filter(p=>p.est!=null);
-  const line=estPts.map((p,i)=>(i?"L":"M")+p.X.toFixed(1)+" "+sy(p.est).toFixed(1)).join(" ");
-  const estDots=estPts.map(p=>`<circle cx="${p.X}" cy="${sy(p.est)}" r="3.2" fill="var(--pine)"/>`).join("");
-  const actDots=seq.filter(p=>p.act!=null).map(p=>`<circle cx="${p.X}" cy="${sy(p.act)}" r="3.4" fill="none" stroke="var(--hay)" stroke-width="2"/>`).join("");
-  host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="体重推移グラフ">
-    ${grid}${yl}${xl}
-    ${estPts.length>1?`<path d="${line}" fill="none" stroke="var(--pine)" stroke-width="2"/>`:""}
-    ${estDots}${actDots}
-    <text x="${W-P.r}" y="${P.t+4}" text-anchor="end" font-size="10" fill="var(--pine)">● 推定</text>
-    <text x="${W-P.r}" y="${P.t+18}" text-anchor="end" font-size="10" fill="var(--hay)">○ 実測</text>
-  </svg>`;
-}
-
-/* ============================ case modal ============================ */
-function openCaseModal(existing){
-  const c=existing||{};
-  const F=[["chartNo","カルテ番号"],["attendingVet","主治医コード"],["performingVet","実施獣医師コード"],
-    ["earTag","耳標番号"],["name","名号"],["farm","農場"],
-    ["sex","性別"],["breed","品種"],["birthDate","生年月日 (YYYY-MM-DD)"],["surgeryDate","手術日 (YYYY-MM-DD)"],
-    ["category","分類（術式・症例種別）"],["procedure","術式 / 技術名"],["notes","備考"]];
-  const cats=[...new Set(state.cases.map(categoryOf))].filter(x=>x&&x!=="未分類").sort((a,b)=>a.localeCompare(b,"ja"));
-  const bg=document.createElement("div");bg.className="modal-bg";
-  bg.innerHTML=`<div class="modal">
-    <h3>${existing?"症例を編集":"新規症例"}</h3>
-    <p class="sub">カルテ番号＋主治医コードで症例を識別します。<br>いずれか（カルテ番号・名号・耳標番号）を入力してください。</p>
-    <div class="mgrid">
-      ${F.map(f=>`<div class="fld ${f[0]==="procedure"||f[0]==="notes"||f[0]==="category"?"full":""}">
-        <label>${f[1]}</label>
-        ${f[0]==="sex"?`<select id="c_${f[0]}"><option value="">—</option><option ${c.sex==="雄"?"selected":""}>雄</option><option ${c.sex==="雌"?"selected":""}>雌</option><option ${c.sex==="去勢"?"selected":""}>去勢</option></select>`
-        :f[0]==="category"?`<input id="c_category" list="catlist" placeholder="例：尿膜管膿瘍摘出／慢性肺炎／骨折（未入力なら術式で分類）" value="${esc(c.category||"")}">`
-        :`<input id="c_${f[0]}" ${f[0].includes("Date")?'placeholder="YYYY-MM-DD"':""} value="${esc(f[0].includes("Date")?fmtDate(c[f[0]]):(c[f[0]]||""))}">`}
-      </div>`).join("")}
-    </div>
-    <datalist id="catlist">${cats.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
-    <div class="modal-actions">
-      <button class="lnk" id="cCancel">キャンセル</button>
-      <button class="primary" id="cSave">${existing?"保存":"追加"}</button>
-    </div>
-  </div>`;
-  document.body.appendChild(bg);
-  bg.querySelector("#c_breed").value=c.breed||"黒毛和種";
-  const close=()=>bg.remove();
-  bg.onclick=e=>{if(e.target===bg)close();};
-  bg.querySelector("#cCancel").onclick=close;
-  bg.querySelector("#cSave").onclick=()=>{
-    const get=k=>bg.querySelector("#c_"+k).value.trim();
-    const o={earTag:get("earTag"),name:get("name"),farm:get("farm"),chartNo:get("chartNo"),
-      attendingVet:get("attendingVet"),performingVet:get("performingVet"),
-      sex:get("sex"),breed:get("breed"),birthDate:get("birthDate"),surgeryDate:get("surgeryDate"),
-      category:get("category"),procedure:get("procedure"),notes:get("notes")};
-    if(!o.chartNo&&!o.name&&!o.earTag){toast("カルテ番号・名号・耳標番号のいずれかを入力してください",true);return;}
-    if(existing){Object.assign(existing,o);}
-    else{o.id=uid();state.cases.push(o);state.selectedId=o.id;}
-    const target=existing||o;
-    state.nav={cat:categoryOf(target),farm:farmOf(target)};
-    save();render();close();toast("保存しました");
-  };
-}
-
-/* ============================ settings modal ============================ */
-function openSettings(){
-  const f=state.formula;
-  const bg=document.createElement("div");bg.className="modal-bg";
-  bg.innerHTML=`<div class="modal">
-    <h3>推定体重の計算式</h3>
-    <p class="sub">胸囲(cm)から推定体重(kg)を求める二次式の係数です。<br>推定体重 = a×胸囲² + b×胸囲 + c</p>
-    <div class="fld full" style="margin-bottom:10px">
-      <label>プリセット</label>
-      <select id="preset">
-        <option value="wagyu">黒毛和種 子牛（熊本県農研）</option>
-        <option value="custom">カスタム（手入力）</option>
-      </select>
-    </div>
-    <div class="mgrid">
-      <div class="fld"><label>a（胸囲²）</label><input id="fa" class="mono" value="${f.a}"></div>
-      <div class="fld"><label>b（胸囲）</label><input id="fb" class="mono" value="${f.b}"></div>
-      <div class="fld"><label>c（定数）</label><input id="fc" class="mono" value="${f.c}"></div>
-      <div class="fld"><label>名称</label><input id="fn" value="${esc(f.name)}"></div>
-    </div>
-    <div class="formula-line" id="preview"></div>
-    <div class="note-box">この既定式は畜舎飼養の黒毛和種子牛向け（推定誤差10%未満が約94%）。品種・日齢・飼養条件により誤差が出るため、実測値と照合し必要に応じ係数を調整してください。乳用種・肥育牛・成牛には別式が推奨されます。</div>
-    <div class="modal-actions">
-      <button class="lnk" id="sCancel">キャンセル</button>
-      <button class="primary" id="sSave">保存</button>
-    </div>
-  </div>`;
-  document.body.appendChild(bg);
-  const q=s=>bg.querySelector(s);
-  const preview=()=>{const a=q("#fa").value,b=q("#fb").value,c=q("#fc").value;
-    q("#preview").textContent=`体重 = ${a}×胸囲² + (${b})×胸囲 + ${c}`;
-    // sample
-    const g=120;const w=round1(num(a)*g*g+num(b)*g+num(c));
-    if(w!=null)q("#preview").textContent+=`   → 胸囲120cmで ${w}kg`;
-  };
-  ["#fa","#fb","#fc"].forEach(s=>q(s).addEventListener("input",preview));
-  q("#preset").onchange=()=>{if(q("#preset").value==="wagyu"){q("#fa").value=0.024323;q("#fb").value=-2.114190;q("#fc").value=55.256;q("#fn").value="黒毛和種子牛（熊本県農研）";preview();}};
-  preview();
-  const close=()=>bg.remove();
-  bg.onclick=e=>{if(e.target===bg)close();};
-  q("#sCancel").onclick=close;
-  q("#sSave").onclick=()=>{
-    const a=num(q("#fa").value),b=num(q("#fb").value),c=num(q("#fc").value);
-    if(a==null||b==null||c==null){toast("係数を数値で入力してください",true);return;}
-    state.formula={name:q("#fn").value.trim()||"カスタム",a,b,c};save();render();close();toast("計算式を更新しました");
-  };
-}
-
-/* ============================ import / export ============================ */
-function importCases(text){
-  const rows=mapRows(parseCSV(text),CASE_MAP);
-  if(!rows.length){toast("読み込める行がありませんでした",true);return;}
-  let added=0,updated=0;
-  rows.forEach(r=>{
-    if(!r.earTag&&!r.name&&!r.chartNo)return;
-    r.birthDate=fmtDate(r.birthDate);r.surgeryDate=fmtDate(r.surgeryDate);
-    let ex=null;
-    if(r.id)ex=state.cases.find(c=>c.id===r.id);
-    if(!ex&&r.attendingVet&&r.chartNo)ex=state.cases.find(c=>c.attendingVet===r.attendingVet&&c.chartNo===r.chartNo);
-    if(!ex&&r.earTag&&r.chartNo)ex=state.cases.find(c=>c.earTag===r.earTag&&c.chartNo===r.chartNo);
-    if(ex){Object.assign(ex,Object.fromEntries(Object.entries(r).filter(([,v])=>v!=="")));updated++;}
-    else{r.id=r.id||uid();if(!r.breed)r.breed="黒毛和種";state.cases.push(r);added++;}
-  });
-  save();state.nav={cat:null,farm:null};render();toast(`症例を取り込みました（新規${added}・更新${updated}）`);
-}
-function importRecords(text){
-  const rows=mapRows(parseCSV(text),REC_MAP);
-  if(!rows.length){toast("読み込める行がありませんでした",true);return;}
-  let ok=0,skip=0;
-  rows.forEach(r=>{
-    let c=null;
-    if(r.caseId)c=state.cases.find(x=>x.id===r.caseId);
-    if(!c&&r.attendingVet&&r.chartNo)c=state.cases.find(x=>x.attendingVet===r.attendingVet&&x.chartNo===r.chartNo);
-    if(!c&&r.earTag)c=state.cases.find(x=>x.earTag===r.earTag);
-    if(!c){skip++;return;}
-    const date=fmtDate(r.date);if(!date){skip++;return;}
-    let est=r.estWeight;if((est==null||est==="")&&r.chestGirth){const w=estWeight(r.chestGirth);if(w!=null)est=w;}
-    state.measurements.push({id:r.id||uid(),caseId:c.id,date,
-      chestGirth:r.chestGirth||"",estWeight:est==null?"":est,actualWeight:r.actualWeight||"",
-      bcs:r.bcs||"",notes:r.notes||"",
-      ageDays:daysBetween(c.birthDate,date),daysPostOp:daysBetween(c.surgeryDate,date)});
-    ok++;
-  });
-  save();render();toast(`記録を取り込みました（${ok}件${skip?" · スキップ"+skip:""}）`,skip>0&&ok===0);
-}
-function exportCases(){
-  if(!state.cases.length){toast("症例がありません",true);return;}
-  const H=["症例ID","主治医コード","カルテ番号","実施獣医師コード","分類","農場","耳標番号","名号","性別","品種","生年月日","手術日","術式","備考"];
-  const rows=state.cases.map(c=>({"症例ID":c.id,"主治医コード":c.attendingVet,"カルテ番号":c.chartNo,
-    "実施獣医師コード":c.performingVet,"分類":c.category,"農場":c.farm,"耳標番号":c.earTag,
-    "名号":c.name,"性別":c.sex,"品種":c.breed,"生年月日":fmtDate(c.birthDate),"手術日":fmtDate(c.surgeryDate),
-    "術式":c.procedure,"備考":c.notes}));
-  download(`症例_${todayStr()}.csv`,toCSV(H,rows));toast("症例CSVを書き出しました");
-}
-function exportRecords(){
-  if(!state.measurements.length){toast("記録がありません",true);return;}
-  const H=["症例ID","主治医コード","カルテ番号","耳標番号","名号","農場","術式","測定日","日齢","術後日数","術後月数","胸囲cm","推定体重kg","実測体重kg","BCS","備考"];
-  const byId=Object.fromEntries(state.cases.map(c=>[c.id,c]));
-  const rows=state.measurements.slice().sort((a,b)=>{
-    if(a.caseId!==b.caseId)return a.caseId<b.caseId?-1:1;
-    return (parseDate(a.date)||0)-(parseDate(b.date)||0);
-  }).map(m=>{const c=byId[m.caseId]||{};
-    const dpo=m.daysPostOp!=null?m.daysPostOp:daysBetween(c.surgeryDate,m.date);
-    return {"症例ID":m.caseId,"主治医コード":c.attendingVet,"カルテ番号":c.chartNo,"耳標番号":c.earTag,
-      "名号":c.name,"農場":c.farm,"術式":c.procedure,
-      "測定日":fmtDate(m.date),
-      "日齢":m.ageDays!=null?m.ageDays:daysBetween(c.birthDate,m.date),
-      "術後日数":dpo,"術後月数":dpo!=null?ageMonths(dpo):"",
-      "胸囲cm":m.chestGirth,"推定体重kg":m.estWeight,"実測体重kg":m.actualWeight,"BCS":m.bcs,"備考":m.notes};});
-  download(`増体記録_${todayStr()}.csv`,toCSV(H,rows));toast("記録CSVを書き出しました");
-}
-function downloadTemplates(){
-  const caseH=["主治医コード","カルテ番号","実施獣医師コード","分類","農場","耳標番号","名号","性別","品種","生年月日","手術日","術式","備考"];
-  const caseEx=[{"主治医コード":"11824","カルテ番号":"571","実施獣医師コード":"11824","分類":"尿膜管膿瘍摘出","農場":"A","耳標番号":"3434","名号":"ｱﾕｺ-ｺ","性別":"雄","品種":"黒毛和種","生年月日":"2024-07-14","手術日":"2024-09-12","術式":"臍手術（膀胱部分切除）","備考":""}];
-  download("症例_雛形.csv",toCSV(caseH,caseEx));
-  const recH=["主治医コード","カルテ番号","耳標番号","測定日","胸囲cm","推定体重kg","実測体重kg","BCS","備考"];
-  const recEx=[{"主治医コード":"11824","カルテ番号":"571","耳標番号":"3434","測定日":"2024-10-12","胸囲cm":"118","推定体重kg":"","実測体重kg":"","BCS":"","備考":"術後経過良好"}];
-  setTimeout(()=>download("記録_雛形.csv",toCSV(recH,recEx)),400);
-  toast("雛形CSVを2つ書き出しました");
-}
-
-/* ============================ wire top bar ============================ */
-function readFile(input,cb){const f=input.files[0];if(!f)return;const r=new FileReader();
-  r.onload=()=>{cb(r.result);input.value="";};r.onerror=()=>toast("読み込みに失敗しました",true);r.readAsText(f,"UTF-8");}
-$("#btnImportCase").onclick=()=>$("#fileCase").click();
-$("#btnImportRec").onclick=()=>$("#fileRec").click();
-$("#fileCase").onchange=e=>readFile(e.target,importCases);
-$("#fileRec").onchange=e=>readFile(e.target,importRecords);
-$("#btnExportCase").onclick=exportCases;
-$("#btnExportRec").onclick=exportRecords;
-$("#btnTemplate").onclick=downloadTemplates;
-$("#btnSettings").onclick=openSettings;
-$("#btnNewCase").onclick=()=>openCaseModal(null);
-$("#search").addEventListener("input",renderList);
-
-/* ============================ boot ============================ */
-function render(){renderList();renderDetail();}
-load();
-if(!storageOK)setTimeout(()=>toast("このブラウザでは自動保存が使えません。CSVで書き出して保存してください。",true),600);
-render();
-if("serviceWorker"in navigator&&location.protocol.startsWith("http")){
-  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-}
-</script>
+<script src="data.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
