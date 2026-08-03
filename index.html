@@ -401,6 +401,22 @@
       </div>
 
       <div class="modal__section">
+        <p style="font-weight:700;margin-bottom:4px;">CSVから記録を取り込む</p>
+        <p>Excelで作成したCSVファイルを読み込んで、記録を追加できます。既存の記録は消えません。</p>
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="btn btn--ghost btn--sm" id="btn-dl-template" style="flex:1;">雛形CSVをダウンロード</button>
+        </div>
+        <div class="field__hint" style="margin-top:4px;">まず雛形をダウンロードしてExcelで記入してください。</div>
+        <div class="btn-row" style="margin-top:8px;">
+          <label class="btn btn--accent btn--sm" style="flex:1; cursor:pointer;">
+            CSVを読み込む
+            <input type="file" id="btn-import-csv" accept=".csv,text/csv" style="display:none;">
+          </label>
+        </div>
+        <div id="csv-import-result" style="margin-top:8px;font-size:12px;"></div>
+      </div>
+
+      <div class="modal__section">
         <p>血統ごとの表示色</p>
         <div id="lineage-color-list"></div>
       </div>

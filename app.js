@@ -1015,6 +1015,201 @@ function setupSettings(){
     toast('JSONを書き出しました');
   });
 
+  // 雛形CSVダウンロード
+  document.getElementById('btn-dl-template').addEventListener('click', () => {
+    const header = '実施年月日,農家名,名号,耳標番号,種雄牛,受胎判定,授精状況,補助,備考,通し番号,年度,年度内番号';
+    const sample = '2025-10-15,吉田勝俊,ゆきしげ,0972,絵里波,鑑定待ち,自然発情,,特になし,,,';
+    const note = [
+      '# 【記入ルール】',
+      '# 実施年月日: YYYY-MM-DD形式（例: 2025-10-15）',
+      '# 受胎判定: 「受胎」「不受胎」「鑑定待ち」のいずれか（省略時は鑑定待ち）',
+      '# 授精状況: 複数ある場合は「自然発情／追い付け」のように／で区切る',
+      '#   選択肢: CIDR-Synch / PRIDプログラム / 自然発情 / 追い付け',
+      '# 補助: 複数ある場合は／で区切る',
+      '#   選択肢: 排卵剤GnRH併用 / ルテウムデポー予定 / ファストバック予定',
+      '# 通し番号・年度・年度内番号: 省略可（自動採番されます）',
+      '# この#で始まる行はコメントとして読み飛ばされます',
+    ].join('\r\n');
+    downloadBlob([note, header, sample].join('\r\n'), '人工授精記録_雛形.csv', 'text/csv;charset=utf-8');
+    toast('雛形CSVをダウンロードしました');
+  });
+
+  // CSVインポート
+  function parseCSV(text){
+    // BOM除去
+    const clean = text.replace(/^\uFEFF/, '');
+    const lines = clean.split(/\r?\n/);
+    const dataLines = lines.filter(l => l.trim() && !l.trim().startsWith('#'));
+    if(dataLines.length < 2) throw new Error('データ行がありません');
+
+    // ヘッダー行をパース
+    function splitCSVLine(line){
+      const result = [];
+      let cur = '', inQ = false;
+      for(let i = 0; i < line.length; i++){
+        const c = line[i];
+        if(c === '"'){
+          if(inQ && line[i+1] === '"'){ cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if(c === ',' && !inQ){
+          result.push(cur); cur = '';
+        } else { cur += c; }
+      }
+      result.push(cur);
+      return result.map(s => s.trim());
+    }
+
+    const headers = splitCSVLine(dataLines[0]);
+
+    // 列名マッピング（日本語表記ゆれに対応）
+    const COL_MAP = {
+      '実施年月日': 'date', '授精日': 'date', 'date': 'date',
+      '農家名': 'farmer', '畜主名': 'farmer', 'farmer': 'farmer',
+      '名号': 'cowName', '牛名': 'cowName', '個体名': 'cowName', 'cowName': 'cowName',
+      '耳標番号': 'earTag', '耳標': 'earTag', 'earTag': 'earTag',
+      '種雄牛': 'bull', '精液': 'bull', 'bull': 'bull',
+      '受胎判定': 'result', '判定': 'result', 'result': 'result',
+      '授精状況': 'insemStatus', 'insemStatus': 'insemStatus',
+      '補助': 'assistStatus', 'assistStatus': 'assistStatus',
+      '備考': 'note', 'note': 'note',
+      '通し番号': 'serial', 'serial': 'serial',
+      '年度': 'fiscalYear', 'fiscalYear': 'fiscalYear',
+      '年度内番号': 'yearNo', 'yearNo': 'yearNo',
+    };
+
+    const colIdx = {};
+    headers.forEach((h, i) => {
+      const key = COL_MAP[h.replace(/\s/g, '')];
+      if(key) colIdx[key] = i;
+    });
+
+    // 必須列チェック
+    const required = ['date','farmer','cowName','earTag','bull'];
+    const missing = required.filter(k => colIdx[k] === undefined);
+    if(missing.length){
+      const labelMap = { date:'実施年月日', farmer:'農家名', cowName:'名号', earTag:'耳標番号', bull:'種雄牛' };
+      throw new Error(`必須列が見つかりません: ${missing.map(k => labelMap[k]).join('、')}`);
+    }
+
+    const get = (row, key) => (colIdx[key] !== undefined ? (row[colIdx[key]] || '').trim() : '');
+
+    const newRecords = [];
+    const errors = [];
+
+    dataLines.slice(1).forEach((line, rowIdx) => {
+      if(!line.trim()) return;
+      const row = splitCSVLine(line);
+      const lineNum = rowIdx + 2; // ヘッダーが1行目なので
+
+      const date = get(row, 'date');
+      const farmer = get(row, 'farmer');
+      const cowName = get(row, 'cowName');
+      const earTag = get(row, 'earTag').replace(/[^0-9]/g, '').slice(0, 4);
+      const bull = get(row, 'bull');
+
+      // 必須値チェック
+      if(!date || !farmer || !cowName || !earTag || !bull){
+        errors.push(`${lineNum}行目: 必須項目が空です（スキップ）`);
+        return;
+      }
+
+      // 日付形式チェック
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){
+        errors.push(`${lineNum}行目: 日付の形式が正しくありません「${date}」→ YYYY-MM-DD形式で入力してください（スキップ）`);
+        return;
+      }
+
+      // 受胎判定
+      const rawResult = get(row, 'result');
+      const VALID_RESULTS = ['受胎', '不受胎', '鑑定待ち'];
+      const result = VALID_RESULTS.includes(rawResult) ? rawResult : '鑑定待ち';
+
+      // 授精状況・補助（／区切り）
+      const insemRaw = get(row, 'insemStatus');
+      const insemStatus = insemRaw ? insemRaw.split(/[／/]/).map(s => s.trim()).filter(Boolean) : null;
+      const assistRaw = get(row, 'assistStatus');
+      const assistStatus = assistRaw ? assistRaw.split(/[／/]/).map(s => s.trim()).filter(Boolean) : null;
+
+      // 年度・通し番号・年度内番号（省略時は後で採番）
+      const fy = get(row, 'fiscalYear') || null;
+      const serial = get(row, 'serial') ? parseInt(get(row, 'serial')) : null;
+      const yearNo = get(row, 'yearNo') ? parseInt(get(row, 'yearNo')) : null;
+      const note = get(row, 'note') || null;
+
+      newRecords.push({ _fy: fy, _serial: serial, _yearNo: yearNo,
+        date, farmer, cowName, earTag, bull, result,
+        insemStatus, assistStatus,
+        checkDate: addDays(date, 42),
+        dueDate: (result === '不受胎') ? '－' : addDays(date, 285),
+        note,
+      });
+    });
+
+    return { newRecords, errors };
+  }
+
+  function applyCSVImport(newRecords){
+    // 通し番号・年度・年度内番号を自動補完
+    let nextSer = records.length ? Math.max(...records.map(r => r.serial)) + 1 : 1;
+    const fyCount = {};
+    records.forEach(r => { fyCount[r.fiscalYear] = (fyCount[r.fiscalYear] || 0) + 1; });
+
+    newRecords.sort((a, b) => a.date.localeCompare(b.date));
+
+    newRecords.forEach(r => {
+      const fy = r._fy || fiscalYear(r.date);
+      fyCount[fy] = (fyCount[fy] || 0) + 1;
+      const serial = r._serial || nextSer++;
+      const yNo = r._yearNo || fyCount[fy];
+
+      records.push({
+        id: 'r' + Date.now() + Math.random().toString(36).slice(2,6),
+        serial, fiscalYear: fy, yearNo: yNo,
+        date: r.date, farmer: r.farmer, cowName: r.cowName,
+        earTag: r.earTag, bull: r.bull, result: r.result,
+        insemStatus: r.insemStatus, assistStatus: r.assistStatus,
+        checkDate: r.checkDate, dueDate: r.dueDate, note: r.note,
+      });
+    });
+    saveRecords();
+  }
+
+  document.getElementById('btn-import-csv').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const { newRecords, errors } = parseCSV(reader.result);
+        const resultEl = document.getElementById('csv-import-result');
+
+        if(!newRecords.length && errors.length){
+          resultEl.innerHTML = `<span style="color:var(--stamp-ok);">⚠ 読み込める行がありませんでした。</span><br>${errors.map(escapeHtml).join('<br>')}`;
+          e.target.value = '';
+          return;
+        }
+
+        let msg = `${newRecords.length}件を読み込みます。`;
+        if(errors.length) msg += `\n\n以下の行はスキップされます:\n${errors.join('\n')}`;
+        if(!confirm(msg + '\n\n既存の記録には影響しません。続けますか？')){ e.target.value = ''; return; }
+
+        applyCSVImport(newRecords);
+        renderAll();
+
+        let html = `<span style="color:var(--lineage-kedaka);font-weight:700;">✓ ${newRecords.length}件を追加しました</span>`;
+        if(errors.length) html += `<br><span style="color:var(--stamp-ok);">スキップ: ${errors.length}件</span><br>${errors.map(escapeHtml).join('<br>')}`;
+        resultEl.innerHTML = html;
+        toast(`${newRecords.length}件を追加しました`);
+      } catch(err){
+        document.getElementById('csv-import-result').innerHTML =
+          `<span style="color:var(--stamp-ok);">エラー: ${escapeHtml(err.message)}</span>`;
+        toast('CSVを読み込めませんでした');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file, 'UTF-8');
+  });
+
   document.getElementById('btn-import').addEventListener('change', e => {
     const file = e.target.files[0];
     if(!file) return;
