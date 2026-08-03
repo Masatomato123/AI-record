@@ -164,6 +164,26 @@ function setChoice(container, val){
   container.querySelectorAll('.choice').forEach(c => c.classList.toggle('is-checked', c.dataset.val === val));
 }
 
+/* チェックピルの初期化（動的に生成された要素も含め、クリックで is-checked を toggle） */
+function bindCheckPills(container){
+  container.querySelectorAll('input[type="checkbox"]').forEach(inp => {
+    inp.addEventListener('change', () => {
+      inp.closest('.check-pill').classList.toggle('is-checked', inp.checked);
+    });
+    // 初期状態を反映
+    inp.closest('.check-pill').classList.toggle('is-checked', inp.checked);
+  });
+}
+
+/* 動的に生成されたcheck-pillsへのイベント委譲（記録カードの編集欄） */
+function bindCheckPillsDelegate(root){
+  root.addEventListener('change', e => {
+    if(e.target.type === 'checkbox' && e.target.closest('.check-pill')){
+      e.target.closest('.check-pill').classList.toggle('is-checked', e.target.checked);
+    }
+  });
+}
+
 /* ---------------------------------------------------------------------- */
 /* 1. 記録入力                                                             */
 /* ---------------------------------------------------------------------- */
@@ -231,6 +251,8 @@ function updateEntryPreview(){
 function setupEntryForm(){
   document.getElementById('f-date').value = todayStr();
   bindChoiceGroup(document.getElementById('f-result-group'), updateEntryPreview);
+  bindCheckPills(document.getElementById('f-insem-group'));
+  bindCheckPills(document.getElementById('f-assist-group'));
 
   document.getElementById('f-date').addEventListener('change', updateEntryPreview);
   document.getElementById('f-bull').addEventListener('change', updateBullHint);
@@ -269,7 +291,8 @@ function setupEntryForm(){
     const eartag = document.getElementById('f-eartag').value.trim();
     const bull = getBullValue();
     const result = document.querySelector('#f-result-group input:checked').value;
-    const score = document.getElementById('f-score').value;
+    const insemStatus = [...document.querySelectorAll('#f-insem-group input:checked')].map(i => i.value);
+    const assistStatus = [...document.querySelectorAll('#f-assist-group input:checked')].map(i => i.value);
     const note = document.getElementById('f-note').value.trim();
 
     if(!date || !farmer || !cow || !eartag || !bull){
@@ -285,7 +308,8 @@ function setupEntryForm(){
       id: 'r' + Date.now(),
       serial, fiscalYear: fy, yearNo,
       date, farmer, cowName: cow, earTag: eartag, bull, result,
-      score: score || null,
+      insemStatus: insemStatus.length ? insemStatus : null,
+      assistStatus: assistStatus.length ? assistStatus : null,
       checkDate: addDays(date, 42),
       dueDate: (result === '不受胎') ? '－' : addDays(date, 285),
       note: note || null,
@@ -295,8 +319,9 @@ function setupEntryForm(){
     document.getElementById('f-farmer').value = '';
     document.getElementById('f-cow').value = '';
     document.getElementById('f-eartag').value = '';
-    document.getElementById('f-score').value = '';
     document.getElementById('f-note').value = '';
+    document.querySelectorAll('#f-insem-group input, #f-assist-group input').forEach(i => i.checked = false);
+    document.querySelectorAll('#f-insem-group .check-pill, #f-assist-group .check-pill').forEach(l => l.classList.remove('is-checked'));
     clearBullInput();
     setChoice(document.getElementById('f-result-group'), '鑑定待ち');
 
@@ -320,9 +345,22 @@ function populateListYearFilter(){
   if(years.includes(current)) sel.value = current;
 }
 
+const INSEM_OPTIONS = ['CIDR-Synch','PRIDプログラム','自然発情','追い付け'];
+const ASSIST_OPTIONS = ['排卵剤GnRH併用','ルテウムデポー予定','ファストバック予定'];
+
+function checkPillsEditHTML(name, options, currentArr){
+  return options.map(opt => {
+    const checked = (currentArr || []).includes(opt) ? 'checked' : '';
+    const cls = checked ? 'check-pill is-checked' : 'check-pill';
+    return `<label class="${cls}"><input type="checkbox" name="${name}" value="${escapeHtml(opt)}" ${checked}>${escapeHtml(opt)}</label>`;
+  }).join('');
+}
+
 function recordCardHTML(r){
   const color = colorForLineage(lineageOf(r.bull));
   const stampClass = (r.result === '受胎') ? 'stamp--ok' : (r.result === '不受胎') ? 'stamp--no' : 'stamp--wait';
+  const insemChips = (r.insemStatus || []).map(s => `<span class="lineage-chip">${escapeHtml(s)}</span>`).join('');
+  const assistChips = (r.assistStatus || []).map(s => `<span class="lineage-chip">💉${escapeHtml(s)}</span>`).join('');
   return `
   <div class="card record-card" data-id="${r.id}">
     <div class="card__head" data-action="toggle">
@@ -337,7 +375,7 @@ function recordCardHTML(r){
     </div>
     <div class="record-card__meta">
       <span class="lineage-chip"><span class="dot" style="background:${color}"></span>${escapeHtml(r.bull)}</span>
-      ${r.score ? `<span class="lineage-chip">状態評価 ${escapeHtml(String(r.score))}</span>` : ''}
+      ${insemChips}${assistChips}
     </div>
     ${r.note ? `<div class="card__sub">📝 ${escapeHtml(r.note)}</div>` : ''}
     <div class="record-card__detail">
@@ -350,17 +388,13 @@ function recordCardHTML(r){
         <div class="field"><label>名号</label><input type="text" class="e-cow" value="${escapeHtml(r.cowName)}"></div>
       </div>
       <div class="field"><label>種雄牛</label><select class="e-bull">${bullOptionsHTML(r.bull, false)}</select></div>
-      <div class="field-row">
-        <div class="field"><label>受胎判定</label><select class="e-result">
-          <option value="鑑定待ち" ${r.result === '鑑定待ち' ? 'selected' : ''}>鑑定待ち</option>
-          <option value="受胎" ${r.result === '受胎' ? 'selected' : ''}>受胎</option>
-          <option value="不受胎" ${r.result === '不受胎' ? 'selected' : ''}>不受胎</option>
-        </select></div>
-        <div class="field"><label>状態評価</label><select class="e-score">
-          <option value="">未評価</option>
-          ${[1,2,3,4,5].map(n => `<option value="${n}" ${String(r.score) === String(n) ? 'selected' : ''}>${n}</option>`).join('')}
-        </select></div>
-      </div>
+      <div class="field"><label>受胎判定</label><select class="e-result">
+        <option value="鑑定待ち" ${r.result === '鑑定待ち' ? 'selected' : ''}>鑑定待ち</option>
+        <option value="受胎" ${r.result === '受胎' ? 'selected' : ''}>受胎</option>
+        <option value="不受胎" ${r.result === '不受胎' ? 'selected' : ''}>不受胎</option>
+      </select></div>
+      <div class="field"><label>授精状況</label><div class="check-pills e-insem-group">${checkPillsEditHTML('e-insem', INSEM_OPTIONS, r.insemStatus)}</div></div>
+      <div class="field"><label>補助</label><div class="check-pills e-assist-group">${checkPillsEditHTML('e-assist', ASSIST_OPTIONS, r.assistStatus)}</div></div>
       <div class="field"><label>備考</label><textarea class="e-note">${escapeHtml(r.note || '')}</textarea></div>
       <div class="record-card__row"><dt>鑑定目安日（+42日）</dt><dd>${fmtDate(r.checkDate)}</dd></div>
       <div class="record-card__row"><dt>分娩予定日（+285日）</dt><dd>${fmtDate(r.dueDate)}</dd></div>
@@ -402,6 +436,7 @@ function setupRecordList(){
   document.getElementById('lf-year').addEventListener('change', renderRecordList);
   document.getElementById('lf-result').addEventListener('change', renderRecordList);
   document.getElementById('lf-search').addEventListener('input', renderRecordList);
+  bindCheckPillsDelegate(document.getElementById('record-list'));
 
   document.getElementById('record-list').addEventListener('click', e => {
     const card = e.target.closest('.record-card');
@@ -430,7 +465,8 @@ function setupRecordList(){
       const cow = card.querySelector('.e-cow').value.trim();
       const bull = card.querySelector('.e-bull').value;
       const result = card.querySelector('.e-result').value;
-      const score = card.querySelector('.e-score').value;
+      const insemStatus = [...card.querySelectorAll('.e-insem-group input:checked')].map(i => i.value);
+      const assistStatus = [...card.querySelectorAll('.e-assist-group input:checked')].map(i => i.value);
       const note = card.querySelector('.e-note').value.trim();
 
       if(!date || !farmer || !cow || !eartag || !bull){
@@ -449,7 +485,8 @@ function setupRecordList(){
       rec.cowName = cow;
       rec.bull = bull;
       rec.result = result;
-      rec.score = score || null;
+      rec.insemStatus = insemStatus.length ? insemStatus : null;
+      rec.assistStatus = assistStatus.length ? assistStatus : null;
       rec.note = note || null;
       rec.checkDate = addDays(date, 42);
       rec.dueDate = (result === '不受胎') ? '－' : addDays(date, 285);
@@ -498,13 +535,6 @@ function pendingCardHTML(r){
           <option value="不受胎">不受胎</option>
         </select>
       </div>
-      <div class="field" style="margin-bottom:0;">
-        <label>状態評価</label>
-        <select class="p-score">
-          <option value="">未評価</option>
-          ${[1,2,3,4,5].map(n => `<option value="${n}">${n}</option>`).join('')}
-        </select>
-      </div>
     </div>
     <button type="button" class="btn btn--accent btn--sm" data-action="confirm" style="width:100%;margin-top:10px;">この内容で確定する</button>
   </div>`;
@@ -526,7 +556,6 @@ function setupPendingList(){
     const card = e.target.closest('.pending-card');
     const id = card.dataset.id;
     const result = card.querySelector('.p-result').value;
-    const score = card.querySelector('.p-score').value;
 
     if(result === '鑑定待ち'){
       toast('受胎または不受胎を選択してください');
@@ -535,7 +564,6 @@ function setupPendingList(){
     const rec = records.find(r => r.id === id);
     if(!rec) return;
     rec.result = result;
-    rec.score = score || null;
     rec.dueDate = (result === '不受胎') ? '－' : addDays(rec.date, 285);
     saveRecords();
     renderAll();
@@ -922,6 +950,7 @@ function renderLineageColorList(){
 function setupSettings(){
   document.getElementById('btn-settings').addEventListener('click', () => {
     renderLineageColorList();
+    bindCheckPills(document.getElementById('export-col-group'));
     document.getElementById('settings-overlay').classList.add('is-open');
   });
   document.getElementById('btn-close-settings').addEventListener('click', () => {
@@ -931,18 +960,59 @@ function setupSettings(){
     if(e.target.id === 'settings-overlay') e.currentTarget.classList.remove('is-open');
   });
 
-  document.getElementById('btn-export').addEventListener('click', () => {
-    const data = { records, bulls, lineageColors, exportedAt: new Date().toISOString() };
-    const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  // CSV / JSON 書き出し
+  const COL_DEFS = {
+    serial:      { label: '通し番号',     fn: r => r.serial },
+    fiscalYear:  { label: '年度',         fn: r => r.fiscalYear },
+    yearNo:      { label: '年度内番号',   fn: r => r.yearNo },
+    date:        { label: '実施年月日',   fn: r => r.date },
+    farmer:      { label: '農家名',       fn: r => r.farmer },
+    cowName:     { label: '名号',         fn: r => r.cowName },
+    earTag:      { label: '耳標番号',     fn: r => r.earTag },
+    bull:        { label: '種雄牛',       fn: r => r.bull },
+    lineage:     { label: '血統',         fn: r => lineageOf(r.bull) },
+    result:      { label: '受胎判定',     fn: r => r.result },
+    insemStatus: { label: '授精状況',     fn: r => (r.insemStatus || []).join('／') },
+    assistStatus:{ label: '補助',         fn: r => (r.assistStatus || []).join('／') },
+    checkDate:   { label: '鑑定目安日',   fn: r => r.checkDate },
+    dueDate:     { label: '分娩予定日',   fn: r => r.dueDate },
+    note:        { label: '備考',         fn: r => r.note || '' },
+  };
+
+  function selectedCols(){
+    return [...document.querySelectorAll('#export-col-group input:checked')].map(i => i.value);
+  }
+
+  function downloadBlob(content, filename, mime){
+    const bom = mime.includes('csv') ? '\uFEFF' : '';
+    const blob = new Blob([bom + content], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
-    a.download = `人工授精記録_${todayStr()}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    toast('書き出しました');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(url);
+  }
+
+  function csvEscape(v){
+    const s = String(v ?? '');
+    return (s.includes(',') || s.includes('"') || s.includes('\n')) ? `"${s.replace(/"/g,'""')}"` : s;
+  }
+
+  document.getElementById('btn-export-csv').addEventListener('click', () => {
+    const cols = selectedCols();
+    if(!cols.length){ toast('出力する列を1つ以上選んでください'); return; }
+    const header = cols.map(k => csvEscape(COL_DEFS[k].label)).join(',');
+    const rows = records.slice().sort((a,b) => a.serial - b.serial).map(r =>
+      cols.map(k => csvEscape(COL_DEFS[k].fn(r))).join(',')
+    );
+    downloadBlob([header, ...rows].join('\r\n'), `人工授精記録_${todayStr()}.csv`, 'text/csv;charset=utf-8');
+    toast('CSVを書き出しました');
+  });
+
+  document.getElementById('btn-export-json').addEventListener('click', () => {
+    const data = { records, bulls, lineageColors, exportedAt: new Date().toISOString() };
+    downloadBlob(JSON.stringify(data, null, 1), `人工授精記録_${todayStr()}.json`, 'application/json');
+    toast('JSONを書き出しました');
   });
 
   document.getElementById('btn-import').addEventListener('change', e => {

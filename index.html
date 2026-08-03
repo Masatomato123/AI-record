@@ -91,15 +91,22 @@
         </div>
 
         <div class="field">
-          <label for="f-score">状態評価（5段階）</label>
-          <select id="f-score">
-            <option value="">未評価</option>
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-            <option value="4">4</option>
-            <option value="5">5</option>
-          </select>
+          <label>授精状況（複数選択可）</label>
+          <div class="check-pills" id="f-insem-group">
+            <label class="check-pill"><input type="checkbox" name="insem" value="CIDR-Synch">CIDR-Synch</label>
+            <label class="check-pill"><input type="checkbox" name="insem" value="PRIDプログラム">PRIDプログラム</label>
+            <label class="check-pill"><input type="checkbox" name="insem" value="自然発情">自然発情</label>
+            <label class="check-pill"><input type="checkbox" name="insem" value="追い付け">追い付け</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>補助（複数選択可）</label>
+          <div class="check-pills" id="f-assist-group">
+            <label class="check-pill"><input type="checkbox" name="assist" value="排卵剤GnRH併用">排卵剤GnRH併用</label>
+            <label class="check-pill"><input type="checkbox" name="assist" value="ルテウムデポー予定">ルテウムデポー予定</label>
+            <label class="check-pill"><input type="checkbox" name="assist" value="ファストバック予定">ファストバック予定</label>
+          </div>
         </div>
 
         <div class="field">
@@ -359,13 +366,35 @@
       <h3>設定・データ管理</h3>
 
       <div class="modal__section">
-        <p>このアプリのデータは端末内（ブラウザ）にのみ保存されます。機種変更や他の端末と記録を共有する場合は、JSONファイルで書き出し・読み込みしてください。</p>
-        <div class="btn-row">
-          <button class="btn btn--ghost btn--sm" id="btn-export" style="width:100%;">データを書き出す（JSON）</button>
+        <p>このアプリのデータは端末内（ブラウザ）にのみ保存されます。書き出したファイルで別端末への移行やバックアップができます。</p>
+
+        <p style="margin-top:10px;margin-bottom:6px;">出力する列を選択</p>
+        <div class="check-pills" id="export-col-group">
+          <label class="check-pill"><input type="checkbox" name="excol" value="serial" checked>通し番号</label>
+          <label class="check-pill"><input type="checkbox" name="excol" value="fiscalYear" checked>年度</label>
+          <label class="check-pill"><input type="checkbox" name="excol" value="yearNo" checked>年度内番号</label>
+          <label class="check-pill"><input type="checkbox" name="excol" value="date" checked>実施年月日</label>
+          <label class="check-pill"><input type="checkbox" name="excol" value="farmer" checked>農家名</label>
+          <label class="check-pill"><input type="checkbox" name="excol" value="cowName" checked>名号</label>
+          <label class="check-pill"><input type="checkbox" name="excol" value="earTag" checked>耳標番号</label>
+          <label class="check-pill"><input type="checkbox" name="excol" value="bull" checked>種雄牛</label>
+          <label class="check-pill"><input type="checkbox" name="excol" value="lineage" checked>血統</label>
+          <label class="check-pill"><input type="checkbox" name="excol" value="result" checked>受胎判定</label>
+          <label class="check-pill"><input type="checkbox" name="excol" value="insemStatus">授精状況</label>
+          <label class="check-pill"><input type="checkbox" name="excol" value="assistStatus">補助</label>
+          <label class="check-pill"><input type="checkbox" name="excol" value="checkDate">鑑定目安日</label>
+          <label class="check-pill"><input type="checkbox" name="excol" value="dueDate">分娩予定日</label>
+          <label class="check-pill"><input type="checkbox" name="excol" value="note">備考</label>
         </div>
-        <div class="btn-row" style="margin-top:8px;">
+
+        <div class="btn-row" style="margin-top:10px;gap:8px;">
+          <button class="btn btn--ghost btn--sm" id="btn-export-csv" style="flex:1;">CSVで書き出す</button>
+          <button class="btn btn--ghost btn--sm" id="btn-export-json" style="flex:1;">JSONで書き出す（全データ）</button>
+        </div>
+        <div class="field__hint" style="margin-top:6px;">CSVはExcelで開けます。JSONはアプリへの再読み込みにも使えます。</div>
+        <div class="btn-row" style="margin-top:10px;">
           <label class="btn btn--ghost btn--sm" style="width:100%; cursor:pointer;">
-            データを読み込む（JSON）
+            JSONを読み込む（アプリ復元）
             <input type="file" id="btn-import" accept="application/json" style="display:none;">
           </label>
         </div>
