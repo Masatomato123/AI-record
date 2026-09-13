@@ -345,7 +345,7 @@ function populateListYearFilter(){
   if(years.includes(current)) sel.value = current;
 }
 
-const INSEM_OPTIONS = ['CIDR-Synch','PRIDプログラム','自然発情','追い付け'];
+const INSEM_OPTIONS = ['CIDR-Synch','PRIDプログラム','PGAI','自然発情','追い付け'];
 const ASSIST_OPTIONS = ['排卵剤GnRH併用','ルテウムデポー予定','ファストバック予定'];
 
 function checkPillsEditHTML(name, options, currentArr){
@@ -1024,7 +1024,7 @@ function setupSettings(){
       '# 実施年月日: YYYY-MM-DD形式（例: 2025-10-15）',
       '# 受胎判定: 「受胎」「不受胎」「鑑定待ち」のいずれか（省略時は鑑定待ち）',
       '# 授精状況: 複数ある場合は「自然発情／追い付け」のように／で区切る',
-      '#   選択肢: CIDR-Synch / PRIDプログラム / 自然発情 / 追い付け',
+      '#   選択肢: CIDR-Synch / PRIDプログラム / PGAI / 自然発情 / 追い付け',
       '# 補助: 複数ある場合は／で区切る',
       '#   選択肢: 排卵剤GnRH併用 / ルテウムデポー予定 / ファストバック予定',
       '# 通し番号・年度・年度内番号: 省略可（自動採番されます）',
